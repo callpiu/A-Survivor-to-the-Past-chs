@@ -3,7 +3,7 @@
 <p align="center"><i>Ein Survivors-like in der Welt von <b>A Link to the Past</b>: Halte den Monsterhorden Hyrules stand.</i></p>
 <p align="center"><a href="https://a-survivor-to-the-past.holy-c.men/play/"><b>▶ Im Browser spielen</b></a> · <a href="#dl"><b>⬇ Herunterladen</b></a> · <a href="https://www.youtube.com/watch?v=mHGldBvO8KQ"><b>🎬 Trailer</b></a> · <a href="https://a-survivor-to-the-past.holy-c.men/"><b>🏰 Website</b></a> · <a href="https://discord.gg/dt4aP5VK4D"><b>💬 Discord</b></a></p>
 <p align="center"><a href="https://discord.gg/dt4aP5VK4D"><img alt="Discord" src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white"></a> <img alt="Windows Linux macOS Android Web" src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20macOS%20%C2%B7%20Android%20%C2%B7%20Web-e0a030"> <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/code-GPL--3.0-3a7bd5"></a> <img alt="Rust" src="https://img.shields.io/badge/Rust-wgpu-b7410e?logo=rust&logoColor=white"></p>
-<p align="center"><a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <b>Deutsch</b> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a> · <a href="README.ja.md">日本語</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.fr.md">Français</a> · <b>Deutsch</b> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a> · <a href="README.ja.md">日本語</a></p>
 
 <p align="center"><img src="media/gameplay.gif" alt="" width="100%"></p>
 
@@ -28,19 +28,22 @@ Steuere Link durch immer größere Horden, sammle Rubine, um aufzusteigen, wähl
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="media/chars.png" alt=""><h3>431 Figuren</h3>Link und Zelda, aber auch Mario, Samus, Vivi, Luffy oder die Helden aus Dragon Quest III und über 300 Sprites der Randomizer-Community. Jede hat ihre Waffe, ihre Stärken und Schwächen, und das Menü Anpassen gibt ihnen andere Werte, eine andere Startwaffe oder eine Aura.</td>
-<td width="50%" valign="top"><img src="media/gallery.png" alt=""><h3>Immer etwas zu gewinnen</h3>Laden von Kakariko, Segen der Großen Fee, ein Relikt pro Stage, 4 Schwierigkeitsgrade, Ganons Siegel, farbige Auren, 62 Trophäen und eine Galerie, in der Link zwischen allem umhergeht, was du gewonnen hast.</td>
+<td width="50%" valign="top"><img src="media/gallery.png" alt=""><h3>Immer etwas zu gewinnen</h3>Laden von Kakariko, Segen der Großen Fee, Truhen der Wahrsagerin, ein Relikt pro Stage, 4 Schwierigkeitsgrade, Ganons Siegel, farbige Auren, 62 Trophäen und eine Galerie, in der Link zwischen allem umhergeht, was du gewonnen hast.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="media/daily.png" alt=""><h3>Jeden Tag eine Aufgabe</h3>Gleiche Figur, gleiche Stage, gleiche Siegel, gleiches Glück und alle Verbesserungen für alle, auf Schwer oder Held. Rote Rubine für alle in der Rangliste, bis zu eine Million und eine Medaille für die ersten drei.</td>
-<td width="50%" valign="top"><img src="media/replay.png" alt=""><h3>Geprüfte Ranglisten</h3>Eine Welt-Top-100 pro Stage, solo und im Koop. Jeder Lauf wird aus seiner Aufzeichnung nachgespielt und so bestätigt, und du kannst alle ansehen, im Tempo deiner Wahl, mit Sprung zu jedem Moment und mit der ganzen Ausrüstung des Spielers. Ein Weltrekord bringt 5 Millionen rote Rubine.</td>
+<td width="50%" valign="top"><img src="media/combo.png" alt=""><h3>Halte die Combo</h3>Besiege Gegner in Serie, um die Leiste zu füllen. Ab der Hälfte bringen sie 1,25-mal so viele Punkte, voll und in Flammen 1,5-mal. Ein einziger Treffer leert sie.</td>
+<td width="50%" valign="top"><img src="media/daily.png" alt=""><h3>Jeden Tag eine Aufgabe</h3>Gleiche Figur, gleiche Stage, gleiche Siegel, gleiches Glück und alle Verbesserungen für alle, auf Schwer oder Held. Rote Rubine für alle in der Rangliste, bis zu eine Million und eine Medaille für die ersten drei. Vorher wählst du das Outfit deines Helden, und auch die Stages von The Minish Cap werden ausgelost.</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="media/replay.png" alt=""><h3>Geprüfte Ranglisten</h3>Eine Welt-Top-100 pro Stage, solo und im Koop. Jeder Lauf wird aus seiner Aufzeichnung nachgespielt und so bestätigt, und du kannst alle ansehen, im Tempo deiner Wahl, mit Sprung zu jedem Moment nach einer Vorstellung des Helden mit Outfit, Waffe, Relikten und Werten. Ein gebrochener Weltrekord bringt 5 Millionen rote Rubine, der erste einer Rangliste 1 Million.</td>
 <td width="50%" valign="top"><img src="media/coop.png" alt=""><h3>Online-Koop für 2 bis 4 Spieler</h3>Ein Code aus 4 Buchstaben öffnet den Raum, am Computer, auf dem Handy oder im Browser. Jeder spielt seine eigene Figur, wählt Verbesserungen, ohne die anderen anzuhalten, und kann gefallene Mitspieler wiederbeleben.</td>
-<td width="50%" valign="top"><img src="media/words.png" alt=""><h3>Dein Fortschritt in fünf Wörtern</h3>Das Spiel speichert von selbst online. Fünf Wörter, die dir eine Fee gibt, bringen alles auf jedem Gerät zurück: Computer, Handy oder Browser.</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="media/words.png" alt=""><h3>Dein Fortschritt in fünf Wörtern</h3>Das Spiel speichert von selbst online. Fünf Wörter, die dir eine Fee gibt, bringen alles auf jedem Gerät zurück: Computer, Handy oder Browser.</td>
 <td width="50%" valign="top"><img src="media/filters.png" alt=""><h3>Ganz im Stil des Super Nintendo</h3>Grafik, Musik und Sounds aus A Link to the Past, Filter für SNES, CRT, Scanlines und Game Boy sowie eine Jukebox. Mit Tastatur, Maus, Controller oder Touchscreen, in 7 Sprachen.</td>
-<td width="50%" valign="top"><img src="media/screen.png" alt=""><h3>Hyrule rund um den Bildschirm</h3>4:3 wie auf den Fernsehern von damals, 16:9 oder 21:9: Wähle die Form des Bildes. Eine animierte Landschaft aus Hyrule füllt die leeren Seiten, vom Morgen bis in die Nacht. Lieber ein Wald, das Master-Schwert, ein Tunnel, das Triforce oder schwarze Balken? Du hast die Wahl.</td>
+</tr>
+<tr>
+<td colspan="2" align="center" valign="top"><img src="media/screen.png" alt=""><h3>Hyrule rund um den Bildschirm</h3>4:3 wie auf den Fernsehern von damals, 16:9 oder 21:9: Wähle die Form des Bildes. Eine animierte Landschaft aus Hyrule füllt die leeren Seiten, vom Morgen bis in die Nacht. Lieber ein Wald, das Master-Schwert, ein Tunnel, das Triforce oder schwarze Balken? Du hast die Wahl.</td>
 </tr>
 </table>
 

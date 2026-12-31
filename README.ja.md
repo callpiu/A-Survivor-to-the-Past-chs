@@ -3,7 +3,7 @@
 <p align="center"><i><b>神々のトライフォース</b>の世界で生き残れ。ハイラルの魔物の大群に立ち向かうサバイバーライク。</i></p>
 <p align="center"><a href="https://a-survivor-to-the-past.holy-c.men/play/"><b>▶ ブラウザでプレイ</b></a> · <a href="#dl"><b>⬇ ダウンロード</b></a> · <a href="https://www.youtube.com/watch?v=mHGldBvO8KQ"><b>🎬 トレーラー</b></a> · <a href="https://a-survivor-to-the-past.holy-c.men/"><b>🏰 サイト</b></a> · <a href="https://discord.gg/dt4aP5VK4D"><b>💬 Discord</b></a></p>
 <p align="center"><a href="https://discord.gg/dt4aP5VK4D"><img alt="Discord" src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white"></a> <img alt="Windows Linux macOS Android Web" src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20macOS%20%C2%B7%20Android%20%C2%B7%20Web-e0a030"> <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/code-GPL--3.0-3a7bd5"></a> <img alt="Rust" src="https://img.shields.io/badge/Rust-wgpu-b7410e?logo=rust&logoColor=white"></p>
-<p align="center"><a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a> · <b>日本語</b></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a> · <b>日本語</b></p>
 
 <p align="center"><img src="media/gameplay.gif" alt="" width="100%"></p>
 
@@ -28,19 +28,22 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="media/chars.png" alt=""><h3>431人のキャラクター</h3>リンクやゼルダはもちろん、マリオ、サムス、ビビ、ルフィ、ドラゴンクエストIIIの勇者たち、そしてRandomizerコミュニティの300以上のスプライト。それぞれに武器と長所と短所があり、カスタマイズメニューで別のステータス、最初の武器、オーラを付けられます。</td>
-<td width="50%" valign="top"><img src="media/gallery.png" alt=""><h3>いつも何かが手に入る</h3>カカリコのショップ、大妖精の祝福、ステージごとのレリック、4段階の難易度、ガノンの封印、色とりどりのオーラ、62個のトロフィー。手に入れたものの間をリンクが歩くギャラリーも。</td>
+<td width="50%" valign="top"><img src="media/gallery.png" alt=""><h3>いつも何かが手に入る</h3>カカリコのショップ、大妖精の祝福、うらないしの宝箱、ステージごとのレリック、4段階の難易度、ガノンの封印、色とりどりのオーラ、62個のトロフィー。手に入れたものの間をリンクが歩くギャラリーも。</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="media/daily.png" alt=""><h3>毎日のチャレンジ</h3>キャラクターもステージも封印も運も、全員が同じ条件で、強化も全員にすべて付きます。難易度は「むずかしい」か「ゆうしゃ」。ランキングに入れば全員が赤ルピー（最高100万）をもらえ、上位3人にはメダルが贈られます。</td>
-<td width="50%" valign="top"><img src="media/replay.png" alt=""><h3>チェックされるランキング</h3>ステージごとの世界トップ100、ソロと協力プレイ。どのプレイも記録から再現して確認され、好きな速さで、好きな場面から見られます。プレイヤーの装備もすべてわかります。世界記録には赤ルピー500万。</td>
+<td width="50%" valign="top"><img src="media/combo.png" alt=""><h3>コンボをつなげ</h3>敵を続けて倒すとゲージがたまります。半分でスコアが1.25倍、満タンで燃え上がると1.5倍。一度でもダメージを受けると空になります。</td>
+<td width="50%" valign="top"><img src="media/daily.png" alt=""><h3>毎日のチャレンジ</h3>キャラクターもステージも封印も運も、全員が同じ条件で、強化も全員にすべて付きます。難易度は「むずかしい」か「ゆうしゃ」。ランキングに入れば全員が赤ルピー（最高100万）をもらえ、上位3人にはメダルが贈られます。始める前に勇者の服を選べて、The Minish Capのステージも登場します。</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="media/replay.png" alt=""><h3>チェックされるランキング</h3>ステージごとの世界トップ100、ソロと協力プレイ。どのプレイも記録から再現して確認され、好きな速さで、好きな場面から見られます。最初に主人公の服、武器、レリック、ステータスが紹介されます。世界記録を破ると赤ルピー500万、ランキング最初の記録には100万。</td>
 <td width="50%" valign="top"><img src="media/coop.png" alt=""><h3>2〜4人のオンライン協力プレイ</h3>4文字のコードで部屋を作成。パソコンでもスマートフォンでもブラウザでも。それぞれが自分のキャラクターで遊び、ほかの人を止めずに強化を選び、倒れた仲間を助け起こせます。</td>
-<td width="50%" valign="top"><img src="media/words.png" alt=""><h3>5つの言葉で、どこでも続きから</h3>ゲームは自動でオンラインに保存されます。妖精がくれる5つの言葉があれば、パソコン、スマートフォン、ブラウザ、どの端末でもすべてが戻ります。</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="media/words.png" alt=""><h3>5つの言葉で、どこでも続きから</h3>ゲームは自動でオンラインに保存されます。妖精がくれる5つの言葉があれば、パソコン、スマートフォン、ブラウザ、どの端末でもすべてが戻ります。</td>
 <td width="50%" valign="top"><img src="media/filters.png" alt=""><h3>スーパーファミコンそのまま</h3>『神々のトライフォース』のグラフィック・音楽・効果音。SNES、CRT、スキャンライン、ゲームボーイのフィルターに、ジュークボックス。キーボード、マウス、コントローラー、タッチ操作に対応、7か国語。</td>
-<td width="50%" valign="top"><img src="media/screen.png" alt=""><h3>画面のまわりにもハイラル</h3>当時のテレビのような4:3、16:9、21:9から画面の形を選べます。横の空いた部分には、朝から夜へと移り変わるハイラルの動く景色。森、マスターソード、地下道、トライフォース、黒い帯にも変えられます。</td>
+</tr>
+<tr>
+<td colspan="2" align="center" valign="top"><img src="media/screen.png" alt=""><h3>画面のまわりにもハイラル</h3>当時のテレビのような4:3、16:9、21:9から画面の形を選べます。横の空いた部分には、朝から夜へと移り変わるハイラルの動く景色。森、マスターソード、地下道、トライフォース、黒い帯にも変えられます。</td>
 </tr>
 </table>
 
