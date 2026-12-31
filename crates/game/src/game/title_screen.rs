@@ -260,6 +260,7 @@ impl Game {
                 if self.coop.is_some() {
                     State::Lobby { sel: 0 }
                 } else {
+                    self.refresh_lan();
                     State::Coop { sel: 0 }
                 }
             }

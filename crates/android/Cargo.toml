@@ -34,6 +34,7 @@ tungstenite = { version = "0.30.0", default-features = false, features = ["hands
 # replays : commandes compressees, comme crates/game
 miniz_oxide = "0.9.1"
 base64 = "0.23.1"
+if-addrs = "0.16.0"
 
 [profile.release]
 lto = "thin"

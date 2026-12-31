@@ -287,6 +287,8 @@ enum NamePurpose {
     /// Publication d'une partie ; retour a la ligne `sel` du stage `stage`.
     /// Code d'une salle de coop a rejoindre.
     Room,
+    CustomServer,
+    LanJoin,
     /// Code de liaison d'une sauvegarde en ligne (remplace le joueur actif).
     Link,
     /// Recherche d'un personnage ou d'un article ; retour a l'ecran d'origine.
@@ -304,6 +306,8 @@ enum SearchIn {
 fn typed_len(p: &NamePurpose) -> usize {
     match p {
         NamePurpose::Room => crate::coop::CODE_LEN,
+        NamePurpose::CustomServer => crate::coop::CUSTOM_LEN,
+        NamePurpose::LanJoin => crate::coop::LAN_LEN,
         NamePurpose::Link => crate::words::TYPED,
         _ => players::MAX_LEN,
     }
@@ -629,6 +633,7 @@ pub struct Game {
     coop: Option<crate::coop::Session>,
     /// Personnage et preparatifs choisis dans le salon.
     coop_ready: bool,
+    lan_ips: Vec<String>,
     /// Partie de coop : difficulte de l'hote et multiplicateur de banque (au lieu de ceux du joueur).
     coop_rules: Option<CoopRules>,
     /// 1.4.1 : Sceaux de l'hote en coop (score envoye : le serveur recompte les points des boss).

@@ -41,6 +41,7 @@ impl Lang {
         if code == "zh" {
             texts.extend(load_file(root, "zh.tracks"));
         }
+        texts.extend(load_file(root, if code == "zh" { "zh.net" } else { "en.net" }));
         log::info!("language {code}: {} localized strings from {}", texts.len(), root.display());
         Lang { chinese: code == "zh", texts, fallback }
     }

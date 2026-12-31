@@ -30,6 +30,10 @@ pub struct Settings {
     pub version: u32,
     #[serde(default = "d_lang")]
     pub lang: String,
+    #[serde(default)]
+    pub coop_server: crate::coop::Endpoint,
+    #[serde(default)]
+    pub coop_custom: String,
     /// Filtre sonore old-school (actif par defaut).
     #[serde(default)]
     pub filter: AudioFilter,
@@ -106,6 +110,8 @@ impl Default for Settings {
         Settings {
             version: VERSION,
             lang: d_lang(),
+            coop_server: Default::default(),
+            coop_custom: String::new(),
             filter: AudioFilter::default(),
             master: d_master(),
             music: d_music(),

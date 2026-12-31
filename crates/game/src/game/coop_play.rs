@@ -7,7 +7,7 @@ use engine::draw::Align;
 use crate::visuals::CharVis;
 
 /// Lignes du menu Coop.
-const COOP_ITEMS: [&str; 3] = ["ui.coop.create", "ui.coop.join", "ui.back"];
+use crate::coop::Endpoint;
 const SOFT: Color = [0.75, 0.75, 0.85, 1.0];
 const BAD: Color = rgb(255, 120, 110);
 const GOOD: Color = rgb(140, 230, 140);
@@ -22,7 +22,7 @@ pub(super) enum LobbyItem {
 }
 
 fn coop_y(view: Vec2, k: usize) -> f32 {
-    (view.y * 0.4).round() + k as f32 * 22.0
+    (view.y * 0.38).round() + k as f32 * 24.0
 }
 
 impl Game {
@@ -68,9 +68,16 @@ impl Game {
         }
     }
 
+    pub(super) fn refresh_lan(&mut self) {
+        if self.settings.coop_server == Endpoint::Lan {
+            self.lan_ips = coop::interfaces();
+        }
+    }
+
     pub(super) fn coop_open(&mut self, room: &str) {
         self.coop_ready = false;
-        self.coop = Some(Session::open(room));
+        let ip = self.lan_ips.first().map_or("", String::as_str);
+        self.coop = Some(Session::connect(self.settings.coop_server, &self.settings.coop_custom, ip, room));
     }
 
     /// Quitte la salle (la liaison se ferme).
@@ -130,7 +137,10 @@ impl Game {
 
     pub(super) fn update_coop_menu(&mut self, ctx: &mut Ctx, nav: &NavIn, mut sel: usize) -> State {
         let view = ctx.view;
-        let (pick, moved) = menus::input_menu(nav, view, COOP_ITEMS.len(), &mut sel, |k| coop_y(view, k), 260.0);
+        let mode = self.settings.coop_server;
+        let n = if mode == Endpoint::Original { 4 } else { 5 };
+        sel = sel.min(n - 1);
+        let (pick, moved) = menus::input_menu(nav, view, n, &mut sel, |k| coop_y(view, k), 302.0);
         if moved {
             self.sfx(ctx, "cursor");
         }
@@ -138,15 +148,42 @@ impl Game {
             self.sfx(ctx, "confirm");
             return State::Title { sel: TITLE_COOP };
         }
+        if pick == Some(2) || (sel == 2 && (nav.left || nav.right)) {
+            let modes = [Endpoint::Original, Endpoint::Custom, Endpoint::Lan];
+            let count = if cfg!(target_arch = "wasm32") { 2 } else { 3 };
+            let at = modes.iter().position(|m| *m == mode).unwrap_or(0);
+            self.settings.coop_server = modes[(at + if nav.left { count - 1 } else { 1 }) % count];
+            self.refresh_lan();
+            self.settings.save(&ctx.root);
+            self.sfx(ctx, "cursor");
+            return State::Coop { sel: 2 };
+        }
+        if mode == Endpoint::Custom && (pick == Some(3) || (matches!(pick, Some(0 | 1)) && coop::custom_base(&self.settings.coop_custom).is_none())) {
+            self.hub_toast.1 = 0.0;
+            return State::NameEntry { purpose: NamePurpose::CustomServer, text: self.settings.coop_custom.clone(), sel: 0 };
+        }
+        if mode == Endpoint::Lan && (pick == Some(3) || (sel == 3 && (nav.left || nav.right))) {
+            let old = self.lan_ips.first().cloned();
+            self.refresh_lan();
+            let len = self.lan_ips.len();
+            if let Some(i) = self.lan_ips.iter().position(|ip| Some(ip) == old.as_ref()) {
+                self.lan_ips.rotate_left((i + if nav.left { len - 1 } else { 1 }) % len);
+            }
+            self.sfx(ctx, "cursor");
+            return State::Coop { sel: 3 };
+        }
         match pick {
             Some(0) => {
                 self.sfx(ctx, "confirm");
+                if self.lan_ips.is_empty() { self.refresh_lan(); }
                 self.coop_open("new");
                 State::Lobby { sel: 0 }
             }
             Some(1) => {
                 self.sfx(ctx, "confirm");
-                State::NameEntry { purpose: NamePurpose::Room, text: String::new(), sel: 0 }
+                self.hub_toast.1 = 0.0;
+                let purpose = if mode == Endpoint::Lan { NamePurpose::LanJoin } else { NamePurpose::Room };
+                State::NameEntry { purpose, text: String::new(), sel: 0 }
             }
             Some(_) => {
                 self.sfx(ctx, "confirm");
@@ -617,7 +654,27 @@ impl Game {
         text(list, main, self.lang.get("ui.coop"), Vec2::new(view.x * 0.5, (view.y * 0.14).round()), 3.0, WHITE, Align::Center);
         // sous les jambages (et l'ombre) du titre x3
         text(list, main, self.lang.get("ui.coop.about"), Vec2::new(view.x * 0.5, (view.y * 0.14).round() + 51.0), 1.0, SOFT, Align::Center);
-        let items: Vec<(String, bool)> = COOP_ITEMS.iter().map(|k| (self.lang.get(k).to_string(), true)).collect();
+        let l = &self.lang;
+        let mode = self.settings.coop_server;
+        let (label, help) = match mode {
+            Endpoint::Original => ("net.original", "net.original_hint"),
+            Endpoint::Custom => ("net.custom", "net.custom_hint"),
+            Endpoint::Lan => ("net.lan", "net.lan_hint"),
+        };
+        let mut items = vec![(l.get("ui.coop.create").to_owned(), true), (l.get("ui.coop.join").to_owned(), true),
+            (format!("{}  < {} >", l.get("net.server"), l.get(label)), true)];
+        if mode == Endpoint::Custom {
+            let mut host = self.settings.coop_custom.as_str();
+            while main.measure(host) > 164 && !host.is_empty() { host = &host[host.chars().next().unwrap().len_utf8()..]; }
+            let address = if host.is_empty() { l.get("net.edit").to_owned() }
+                else { format!("{}  {}{}", l.get("net.address"), if host.len() < self.settings.coop_custom.len() { "..." } else { "" }, host) };
+            items.push((address, true));
+        } else if mode == Endpoint::Lan {
+            let ip = self.lan_ips.first().map_or(l.get("net.refresh"), String::as_str);
+            items.push((format!("{}  < {ip} >", l.get("net.ip")), true));
+        }
+        items.push((l.get("ui.back").to_owned(), true));
+        text(list, main, l.get(help), Vec2::new(view.x * 0.5, view.y - 31.0), 1.0, SOFT, Align::Center);
         menus::draw_items(list, ctx, &items, sel, |k| coop_y(view, k));
     }
 
@@ -633,9 +690,13 @@ impl Game {
         let top = (view.y * 0.1).round();
         list.rect(white, Vec2::ZERO, view, [0.0, 0.0, 0.05, 0.45]);
         let head = if s.status == CoopStatus::Lobby { l.get("ui.coop.room").replace("{c}", &crate::hud::hl(&s.room)) } else { l.get("ui.coop").to_string() };
-        text(list, main, &head, Vec2::new(cx, top), 2.0, WHITE, Align::Center);
+        let lan = self.settings.coop_server == Endpoint::Lan;
+        let scale = if main.measure(&head) as f32 * 2.0 > view.x - 16.0 { 1.0 } else { 2.0 };
+        text(list, main, &head, Vec2::new(cx, top), scale, WHITE, Align::Center);
         let (line, c) = match &s.status {
             CoopStatus::Connecting => (l.get("ui.coop.connecting").to_string(), SOFT),
+            CoopStatus::Closed(e) if lan && e == "ui.coop.lost" => (l.get("net.lost").into(), BAD),
+            CoopStatus::Lobby if lan && s.is_host() => (l.get("net.share").into(), SOFT),
             CoopStatus::Closed(e) => (l.get(e).to_string(), BAD),
             CoopStatus::Lobby if s.is_host() => (l.get("ui.coop.share").to_string(), SOFT),
             CoopStatus::Lobby => (l.get("ui.coop.wait_host").to_string(), SOFT),

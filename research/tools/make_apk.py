@@ -228,7 +228,7 @@ def main():
     (res / "mipmap-anydpi-v26").mkdir(exist_ok=True)
     (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(ADAPTIVE, encoding="utf-8")
     (work / "AndroidManifest.xml").write_text(
-        MANIFEST.format(package=PACKAGE, code=version_code(VERSION), version=VERSION), encoding="utf-8")
+        MANIFEST.format(package=PACKAGE, code=version_code(VERSION)+1, version=VERSION+"-zh.2"), encoding="utf-8")
     flat = work / "res.zip"
     subprocess.run([str(tools / f"aapt2{EXE}"), "compile", "--dir", str(res), "-o", str(flat)], check=True)
     base = work / "base.apk"
@@ -255,7 +255,7 @@ def main():
         z.writestr("assets/game.pak.id", hashlib.sha256(pak.read_bytes()).hexdigest())
         z.write(work / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         for abi in abis:
-            so = CRATE / "target" / ABIS[abi] / "release" / "libastp.so"
+            so = Path(os.environ.get("CARGO_TARGET_DIR", CRATE / "target")) / ABIS[abi] / "release" / "libastp.so"
             if not so.is_file():
                 sys.exit(f"bibliotheque absente : {so}")
             z.write(so, f"lib/{abi}/libastp.so", compress_type=zipfile.ZIP_DEFLATED)

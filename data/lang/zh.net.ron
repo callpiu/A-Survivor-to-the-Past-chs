@@ -1,0 +1,20 @@
+{
+  "net.server": "服务器",
+  "net.original": "原版服务器",
+  "net.custom": "自定义服务器",
+  "net.lan": "局域网直连",
+  "net.original_hint": "点按服务器切换，默认使用原版联机服务",
+  "net.custom_hint": "所有队友需使用同一服务器",
+  "net.lan_hint": "连接同一局域网，加入时输入房主地址",
+  "net.address": "地址",
+  "net.edit": "设置服务器地址",
+  "net.ip": "本机地址",
+  "net.refresh": "刷新网卡",
+  "net.join": "输入房主地址",
+  "net.custom_example": "例如 wss://game.example 或 ws://地址:端口",
+  "net.lan_example": "请输入房间显示的 IP:端口",
+  "net.invalid": "地址无效，请检查格式和端口",
+  "net.bind": "无法创建房间，请检查本机地址和网络",
+  "net.lost": "连接失败或已断开，请检查房主地址",
+  "net.share": "请队友选择局域网直连，输入上方地址"
+}

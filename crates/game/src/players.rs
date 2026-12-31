@@ -303,7 +303,14 @@ const ROWS: usize = 7;
 pub const ERASE: usize = COLS * ROWS;
 pub const DONE: usize = COLS * ROWS + 1;
 
-fn grid_char(k: usize) -> Option<char> {
+fn address(max: usize) -> bool {
+    matches!(max, crate::coop::CUSTOM_LEN | crate::coop::LAN_LEN)
+}
+
+fn grid_char(k: usize, max: usize) -> Option<char> {
+    if address(max) {
+        return "0123456789.:-/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ    ".chars().nth(k).filter(|c| *c != ' ');
+    }
     GRID.get(k / COLS)?.chars().nth(k % COLS)
 }
 
@@ -354,7 +361,12 @@ pub fn name_input(ctx: &Ctx, nav: &NavIn, max: usize, text: &mut String, sel: &m
     let mut act = NameAction::None;
     // clavier
     for &c in &i.typed {
-        if allowed(c) && text.chars().count() < max {
+        let ok = match max {
+            crate::coop::CUSTOM_LEN => c.is_ascii_alphanumeric() || ".:-/".contains(c),
+            crate::coop::LAN_LEN => c.is_ascii_digit() || ".:".contains(c),
+            _ => allowed(c),
+        };
+        if ok && text.chars().count() < max {
             text.push(c);
             act = NameAction::Typed;
         }
@@ -445,7 +457,7 @@ pub fn name_input(ctx: &Ctx, nav: &NavIn, max: usize, text: &mut String, sel: &m
             }
             DONE => return NameAction::Done,
             _ => {
-                if let Some(c) = grid_char(k) {
+                if let Some(c) = grid_char(k, max) {
                     if text.chars().count() < max {
                         text.push(c);
                     }
@@ -472,6 +484,10 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
     // 1.5.1 : code d'une sauvegarde : cinq mots y tiennent
     let words = max == crate::words::TYPED;
     let (mut fp, mut fs) = l.field;
+    if address(max) {
+        fs.x = (view.x - 24.0).min(420.0);
+        fp.x = ((view.x - fs.x) * 0.5).round();
+    }
     if words {
         fs.x = crate::words::FIELD_W;
         fp.x = ((view.x - fs.x) * 0.5).round() + 12.0;
@@ -483,6 +499,12 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
     }
     let fy = crate::hud::mid_y(main, fp.y, fs.y, 1.0);
     let at = Vec2::new(fp.x + 8.0, fy);
+    let mut name = name;
+    if address(max) {
+        while main.measure(name) as f32 > fs.x - 64.0 && !name.is_empty() {
+            name = &name[name.chars().next().unwrap().len_utf8()..];
+        }
+    }
     let w = if words { crate::words::draw_typed(list, main, name, at) } else { text(list, main, name, at, 1.0, WHITE, Align::Left) };
     if name.chars().count() < max.max(MAX_LEN) && (rt * 2.0).fract() < 0.6 {
         list.rect(white, Vec2::new(fp.x + 9.0 + w, fy + 12.0), Vec2::new(6.0, 1.0), GOLD);
@@ -495,7 +517,7 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
         if selected {
             crate::hub::focus_frame(list, ctx, p, s);
         }
-        match grid_char(k) {
+        match grid_char(k, max) {
             // espace : petit crochet
             Some(' ') => {
                 let c = if selected { GOLD } else { DIMMED };

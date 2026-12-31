@@ -178,6 +178,7 @@ impl Game {
             gallery: None,
             coop: None,
             coop_ready: false,
+            lan_ips: Vec::new(),
             coop_rules: None,
             coop_seals: Vec::new(),
             daily: None,
@@ -292,6 +293,8 @@ impl Game {
         }
         g.state = match g.opts.menu.as_deref() {
             None if first_run => State::NameEntry { purpose: NamePurpose::Setup, text: String::new(), sel: 0 },
+            Some("coop_address") => State::NameEntry { purpose: NamePurpose::CustomServer, text: g.settings.coop_custom.clone(), sel: 0 },
+            Some("coop_ip") => State::NameEntry { purpose: NamePurpose::LanJoin, text: String::new(), sel: 0 },
             Some("setup") => State::NameEntry { purpose: NamePurpose::Setup, text: String::new(), sel: 0 },
             // 1.4.2 : curseur sur le portrait de l'ecran titre
             Some("title_avatar") => State::Title { sel: title::TRIFORCE },
@@ -305,6 +308,7 @@ impl Game {
             // essais avec --demo : --menu coop_auto cree une salle, coop_auto_<CODE> la rejoint (pret d'office)
             Some(m) if m.starts_with("coop_auto") => {
                 let room = m.strip_prefix("coop_auto_").unwrap_or("new").to_owned();
+                g.refresh_lan();
                 g.coop_open(&room);
                 g.coop_ready = true;
                 State::Lobby { sel: 0 }
@@ -312,6 +316,7 @@ impl Game {
             // --menu coop_menu, coop_salon, coop_partie... : ecrans de la coop avec une salle factice
             Some(m) if m.starts_with("coop_") => {
                 let m = m.to_owned();
+                g.refresh_lan();
                 let _ = g.coop_screen(ctx, &m);
                 match m.as_str() {
                     "coop_menu" => State::Coop { sel: 0 },

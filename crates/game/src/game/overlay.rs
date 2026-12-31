@@ -824,6 +824,8 @@ impl Game {
                         NamePurpose::Create(k) => ("ui.name_new", self.free_avatar(*k)),
                         NamePurpose::Rename => ("ui.name_rename", self.profile.avatar),
                         NamePurpose::Setup => ("ui.name_setup", self.profile.avatar),
+                        NamePurpose::CustomServer => ("net.edit", self.profile.avatar),
+                        NamePurpose::LanJoin => ("net.join", self.profile.avatar),
                         NamePurpose::Room => ("ui.coop.code", self.profile.avatar),
                         NamePurpose::Link => ("ui.cloud_join", self.profile.avatar),
                         NamePurpose::Search(_) => ("ui.search", self.profile.avatar),
@@ -832,6 +834,9 @@ impl Game {
                     let hint = match (purpose, pad) {
                         (NamePurpose::Setup, false) => "ui.name_hint_setup",
                         (NamePurpose::Setup, true) => "ui.name_hint_setup_pad",
+                        (NamePurpose::CustomServer | NamePurpose::LanJoin, _) if self.hub_toast.1 > 0.0 => "net.invalid",
+                        (NamePurpose::CustomServer, _) => "net.custom_example",
+                        (NamePurpose::LanJoin, _) => "net.lan_example",
                         (NamePurpose::Room, false) => "ui.coop.code_hint",
                         (NamePurpose::Room, true) => "ui.coop.code_hint_pad",
                         (NamePurpose::Link, _) if self.hub_toast.1 > 0.0 => "ui.words.bad",
@@ -849,7 +854,7 @@ impl Game {
                         (self.lang.get(key), hint),
                         text,
                         (*sel, typed_len(purpose)),
-                        Some(avatar),
+                        (!matches!(purpose, NamePurpose::LanJoin | NamePurpose::CustomServer)).then_some(avatar),
                         self.menu_t,
                     );
                 }

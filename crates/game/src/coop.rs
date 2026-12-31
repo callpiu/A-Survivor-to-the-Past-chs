@@ -131,7 +131,7 @@ pub enum Msg {
 }
 
 /// Messages du serveur.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum Server {
     /// Entree dans la salle : sa place et celles deja occupees.
@@ -429,6 +429,56 @@ impl Run {
 // ---------------------------------------------------------------------------------------------
 // Transport : WebSocket (fil de fond sur ordinateur et Android, WebSocket du navigateur sinon)
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "lan.rs"]
+mod lan;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Endpoint {
+    #[default]
+    Original,
+    Custom,
+    Lan,
+}
+
+pub fn interfaces() -> Vec<String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    { lan::interfaces() }
+    #[cfg(target_arch = "wasm32")]
+    { Vec::new() }
+}
+
+pub const CUSTOM_LEN: usize = 96;
+pub const LAN_LEN: usize = 21;
+
+pub fn valid_lan(addr: &str) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    { lan::address(addr).is_some() }
+    #[cfg(target_arch = "wasm32")]
+    { let _ = addr; false }
+}
+
+// Only a service origin is accepted. Never place credentials or query strings in settings.
+pub fn custom_base(input: &str) -> Option<String> {
+    let (scheme, host) = match input.trim().trim_end_matches('/').split_once("://") {
+        Some(("https" | "wss", h)) => ("wss", h),
+        Some(("http" | "ws", h)) => ("ws", h),
+        Some(_) => return None,
+        None => ("wss", input.trim().trim_end_matches('/')),
+    };
+    let name = match host.split_once(':') {
+        Some((name, port)) if port.parse::<u16>().is_ok_and(|n| n > 0) => name,
+        Some(_) => return None,
+        None => host,
+    };
+    if input.len() > CUSTOM_LEN || !host.bytes().all(|c| c.is_ascii_alphanumeric() || b"-.:".contains(&c))
+        || name.split('.').any(|s| s.is_empty() || s.len() > 63 || s.starts_with('-') || s.ends_with('-'))
+        || (name.chars().all(|c| c.is_ascii_digit() || c == '.') && name.parse::<std::net::Ipv4Addr>().is_err()) {
+        return None;
+    }
+    Some(format!("{scheme}://{}", host.to_ascii_lowercase()))
+}
+
 pub enum Event {
     Open,
     Text(String),
@@ -641,6 +691,32 @@ pub struct Session {
 }
 
 impl Session {
+    pub fn connect(endpoint: Endpoint, custom: &str, ip: &str, room: &str) -> Session {
+        match endpoint {
+            Endpoint::Original => return Self::open(room),
+            Endpoint::Custom => if let Some(base) = custom_base(custom) {
+                let url = format!("{base}/api/coop/{room}?v={}", crate::title::VERSION);
+                return Self::with(Some(Link::open(url)));
+            },
+            Endpoint::Lan => {
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let link = if room == "new" {
+                        ip.parse().ok().and_then(|ip| lan::host(ip).ok())
+                    } else {
+                        lan::address(room).map(lan::join)
+                    };
+                    if link.is_some() { return Self::with(link); }
+                }
+                #[cfg(target_arch = "wasm32")]
+                let _ = ip;
+            }
+        }
+        let mut session = Self::with(None);
+        session.close(if endpoint == Endpoint::Lan { "net.bind" } else { "net.invalid" });
+        session
+    }
+
     pub fn open(room: &str) -> Session {
         Session::with(Some(Link::open(room_url(room, crate::title::VERSION))))
     }
@@ -734,6 +810,10 @@ impl Session {
                 }
                 Event::Text(t) => match decode(&t) {
                     Some(Incoming::Server(Server::Hello { slot, room, peers })) => {
+                        if slot as usize >= MAX || room.len() > LAN_LEN {
+                            self.close("ui.coop.lost");
+                            break;
+                        }
                         log::info!("coop : salle {room}, place {slot}");
                         self.slot = slot;
                         self.room = room;
@@ -1180,6 +1260,29 @@ mod tests {
     #[test]
     #[ignore]
     fn coop_server_round_trip() {
+        round_trip(Endpoint::Original);
+    }
+
+    #[test]
+    fn server_address_rules() {
+        assert_eq!(custom_base("https://Example.org:443/").as_deref(), Some("wss://example.org:443"));
+        assert_eq!(custom_base("relay.example").as_deref(), Some("wss://relay.example"));
+        assert_eq!(custom_base("http://127.0.0.1:8787").as_deref(), Some("ws://127.0.0.1:8787"));
+        for s in ["", "wss://", "host:0", "host:65536", "ws://x/y", "x?secret", "x#y", "user@x", "1.2.3.256"] {
+            assert!(custom_base(s).is_none(), "{s}");
+        }
+        assert!(valid_lan("192.168.5.10:45341"));
+        assert!(!valid_lan("example.org:45341"));
+        assert!(!valid_lan("8.8.8.8:443"));
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn lan_two_players_in_sync() {
+        round_trip(Endpoint::Lan);
+    }
+
+    fn round_trip(endpoint: Endpoint) {
         let c = content();
         let info = |name: &str| Info { name: name.into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, mods: Some(RunMods::default()), view: [240.0, 135.0], version: crate::title::VERSION.into() };
         let (ia, ib) = (info("hote"), info("invite"));
@@ -1195,10 +1298,10 @@ mod tests {
             }
             panic!("delai depasse ({:?})", s.status);
         };
-        let mut a = Session::open("new");
+        let mut a = Session::connect(endpoint, "", "127.0.0.1", "new");
         wait(&mut a, &ia, &|s| s.status == Status::Lobby);
-        assert_eq!(a.room.len(), CODE_LEN);
-        let mut b = Session::open(&a.room);
+        if endpoint == Endpoint::Lan { assert!(valid_lan(&a.room)); } else { assert_eq!(a.room.len(), CODE_LEN); }
+        let mut b = Session::connect(endpoint, "", "", &a.room);
         wait(&mut b, &ib, &|s| s.status == Status::Lobby);
         assert_eq!(b.slot, 1);
         wait(&mut a, &ia, &|s| s.all_ready() && s.players().len() == 2);
