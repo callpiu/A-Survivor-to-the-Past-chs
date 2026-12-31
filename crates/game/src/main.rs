@@ -21,7 +21,7 @@
 //!   --map arena_test  --char link  --seed 42
 //!   --update-source dir     mises a jour lues dans un dossier (latest.json + archive) : essais
 // pas de console derriere la fenetre en version publiee
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(not(debug_assertions), not(test)), windows_subsystem = "windows")]
 
 #[cfg(test)]
 mod abuse;
@@ -187,7 +187,7 @@ fn crash_report(root: &Path) {
         );
         let _ = std::fs::write(root.join("crash.log"), &msg);
         message_box(&format!(
-            "The game crashed. Details: crash.log
+            "游戏发生错误，详情请见 crash.log。\nThe game crashed. Details: crash.log
 Le jeu a planté. Détails : crash.log
 
 {info}
@@ -212,7 +212,7 @@ fn main() {
     let root = engine::assets::find_root();
     if !root.join("data").is_dir() || !root.join("assets/gen/atlas.ron").is_file() {
         message_box(
-            "Game files not found: extract the whole zip archive into a folder, then launch the game from that folder.
+            "找不到游戏数据，请将中文版放在游戏的 data 和 assets 文件夹旁。\nGame files not found: extract the whole zip archive into a folder, then launch the game from that folder.
 
              Fichiers du jeu introuvables : extrayez toute l'archive zip dans un dossier, puis lancez le jeu depuis ce dossier.",
         );
@@ -433,16 +433,7 @@ fn android_main(app: engine::app::AndroidApp) {
     let _ = std::env::set_current_dir(&dir);
     let root = engine::assets::find_root();
     crash_report(&root);
-    // premier lancement : langue du telephone
-    if !root.join("settings.ron").is_file() {
-        let mut s = settings::Settings::default();
-        if let Some(code) = app.config().language().map(|l| l.to_lowercase()) {
-            if crate::lang::LANGS.contains(&code.as_str()) {
-                s.lang = code;
-            }
-        }
-        s.save(&root);
-    }
+    // Chinese edition: use the same default language as Windows on first launch.
     let set = settings::Settings::load(&root);
     let mut cfg = engine::app::Config::default();
     cfg.video = set.video;

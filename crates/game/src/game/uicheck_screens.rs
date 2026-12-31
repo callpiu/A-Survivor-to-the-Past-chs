@@ -292,7 +292,9 @@ impl Game {
         self.runs = Some((self.profile.slot, runs));
         // encre exacte des lettres : pixels de l'atlas
         let mut rep = Report::with_atlas(engine::assets::Atlas::load(&ctx.root).1);
+        let only_lang = std::env::var("ASTP_UI_LANG").ok();
         for code in LANGS {
+            if only_lang.as_deref().is_some_and(|v| v != code) { continue; }
             self.lang = Lang::load(&ctx.root, code);
             let boss = self.lang.get("ui.boss").to_string();
             for &(w, h) in &VIEWS {
@@ -1021,6 +1023,8 @@ impl Game {
         self.hud.toasts.clear();
         self.state = State::Title { sel: 0 };
         let text = rep.print();
+        #[cfg(target_os = "windows")]
+        std::fs::write(ctx.root.join("uicheck-report.txt"), &text).expect("uicheck-report.txt");
         // sortie fermee (verification arretee en route) : pas un plantage
         let _ = std::io::Write::write_all(&mut std::io::stdout(), format!("{text}\n").as_bytes());
     }

@@ -62,3 +62,10 @@ desktop.ini
 
 # outils et rushes des bandes-annonces (jamais publies) : trailertools/
 /trailertools/
+
+# Chinese release builds and local signing files
+/海拉鲁幸存者.exe
+/uicheck-report.txt
+*.jks
+*.pass
+*.keystore

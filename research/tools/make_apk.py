@@ -32,7 +32,7 @@ import make_web  # noqa: E402  (liste des fichiers du paquet)
 
 VERSION = re.search(r'version\s*=\s*"([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf-8")).group(1)
 CRATE = ROOT / "crates" / "android"
-PACKAGE = "com.asurvivortothepast.game"
+PACKAGE = "com.asurvivortothepast.game.zh"
 MIN_SDK, TARGET_SDK = 26, 35
 ABIS = {"arm64-v8a": "aarch64-linux-android", "x86_64": "x86_64-linux-android"}
 SDK = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "AppData" / "Local" / "Android" / "Sdk")
@@ -48,11 +48,11 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
-    <application android:label="A Survivor to the Past" android:icon="@mipmap/ic_launcher"
+    <application android:label="海拉鲁幸存者" android:icon="@mipmap/ic_launcher"
         android:hasCode="true" android:extractNativeLibs="true" android:isGame="true"
         android:appCategory="game" android:allowBackup="true"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
-        <activity android:name="{package}.MainActivity" android:exported="true"
+        <activity android:name="com.asurvivortothepast.game.MainActivity" android:exported="true"
             android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|layoutDirection|fontScale|colorMode|fontWeightAdjustment|grammaticalGender">
             <meta-data android:name="android.app.lib_name" android:value="astp" />
@@ -148,7 +148,7 @@ def patched_winit(env):
     """Copie de winit (version de crates/android/Cargo.lock) avec la lecture de la croix ; chemin a donner a cargo."""
     lock = (CRATE / "Cargo.lock").read_text(encoding="utf-8")
     ver = re.search(r'name = "winit"\nversion = "([^"]+)"', lock).group(1)
-    subprocess.run(["cargo", "fetch"], cwd=CRATE, env=env, check=True)
+    subprocess.run(["cargo", "fetch", "--locked", "--target", "aarch64-linux-android", "--target", "x86_64-linux-android"], cwd=CRATE, env=env, check=True)
     home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
     src = next((home / "registry" / "src").glob(f"*/winit-{ver}"))
     out = ROOT / "dist" / "android-winit" / f"winit-{ver}"
@@ -225,7 +225,7 @@ def main():
         d.mkdir(parents=True)
         icon.resize((px, px), Image.LANCZOS).save(d / "ic_launcher.png")
         fg.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(d / "ic_launcher_fg.png")
-    (res / "mipmap-anydpi-v26").mkdir()
+    (res / "mipmap-anydpi-v26").mkdir(exist_ok=True)
     (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(ADAPTIVE, encoding="utf-8")
     (work / "AndroidManifest.xml").write_text(
         MANIFEST.format(package=PACKAGE, code=version_code(VERSION), version=VERSION), encoding="utf-8")
@@ -242,13 +242,15 @@ def main():
     subprocess.run([str(tools / f"d8{BAT}"), "--release", "--min-api", str(MIN_SDK), "--lib", str(platform),
                     "--output", str(work), *map(str, classes.rglob("*.class"))], check=True)
     # fichiers du jeu (comme la version web) + musiques utilisees
-    files = make_web.pak_files() + [f"assets/audio/music/{m}" for m in make_web.music_files()]
+    files = [f for f in make_web.pak_files() if f != "data/maps/arena_test.ron" and not f.startswith("zh/")] + [f"assets/audio/music/{m}" for m in make_web.music_files()]
     pak = work / "game.pak"
     size = make_web.write_pak(files, pak)
     unsigned = work / "unsigned.apk"
     shutil.copy(base, unsigned)
     with zipfile.ZipFile(unsigned, "a") as z:
         z.write(pak, "assets/game.pak", compress_type=zipfile.ZIP_STORED)
+        for notice in ["LICENSE", "CREDITS.md", "zh/OFL.txt", *[f.relative_to(ROOT).as_posix() for f in (ROOT/"zh/LICENSES").rglob("*.txt")]]:
+            z.write(ROOT/notice, "assets/notices/"+notice.replace("CREDITS.md", "CREDITS.txt"), compress_type=zipfile.ZIP_DEFLATED)
         # empreinte du paquet : le jeu reinstalle ses fichiers quand elle change, meme sans nouveau numero de version
         z.writestr("assets/game.pak.id", hashlib.sha256(pak.read_bytes()).hexdigest())
         z.write(work / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_DEFLATED)

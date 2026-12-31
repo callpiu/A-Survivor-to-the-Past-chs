@@ -631,6 +631,35 @@ fn wrap_plain(font: &Font, s: &str, width: f32, scale: f32) -> Vec<String> {
     // un saut de ligne force une nouvelle ligne
     for para in s.split('\n') {
         let mut cur = String::new();
+        // Chinese has no word spaces. Keep Latin names, numbers and punctuation together.
+        if para.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)) {
+            let mut rest = para;
+            while !rest.is_empty() {
+                let mut cut = 0;
+                let mut prev = ' ';
+                let mut width_px = 0;
+                for (i, c) in rest.char_indices() {
+                    if c.is_control() { continue; }
+                    let latin = |c: char| c.is_ascii_alphanumeric() || ".,:/+-".contains(c);
+                    if !("，。、：！？；）》”」…%".contains(c) || "（《“「".contains(prev)
+                        || (latin(prev) && latin(c))) {
+                        cut = i;
+                    }
+                    let advance = font.glyph(c).map_or(font.space, |g| g.w) as i32;
+                    width_px += advance + if width_px == 0 { 0 } else { font.spacing as i32 };
+                    if width_px as f32 * scale > width && i > 0 {
+                        if cut == 0 { cut = i; }
+                        break;
+                    }
+                    prev = c;
+                    if i + c.len_utf8() == rest.len() { cut = rest.len(); }
+                }
+                if width_px as f32 * scale <= width || cut == 0 { cut = rest.len(); }
+                lines.push(rest[..cut].trim_end_matches(' ').to_owned());
+                rest = rest[cut..].trim_start_matches(' ');
+            }
+            continue;
+        }
         for word in words(para) {
             let cand = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
             if !cur.is_empty() && font.measure(&cand) as f32 * scale > width {

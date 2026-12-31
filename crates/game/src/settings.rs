@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 fn d_lang() -> String {
-    "en".into()
+    "zh".into()
 }
 fn d_master() -> f32 {
     0.8
@@ -116,7 +116,7 @@ impl Default for Settings {
             page_aspect: None,
             bezel: d_bezel(),
             bindings: BTreeMap::new(),
-            updates: UpdateMode::default(),
+            updates: UpdateMode::Off,
             zoom: 0,
             title_panel_closed: false,
             perf: 0,
