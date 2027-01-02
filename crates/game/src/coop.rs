@@ -124,7 +124,7 @@ pub enum Cmd {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum Msg {
-    Info(Info),
+    Info(Box<Info>),
     Start(Start),
     /// Commandes des pas `k`, `k + 1`...
     In { k: u64, i: Vec<u32> },
@@ -780,7 +780,7 @@ impl Session {
     /// Sa fiche a change (personnage choisi, retour au salon) : renvoyee aux autres.
     pub fn set_info(&mut self, i: Info) {
         if self.status == Status::Lobby {
-            self.send(&Msg::Info(i.clone()));
+            self.send(&Msg::Info(Box::new(i.clone())));
             self.infos[self.slot as usize] = Some(i);
         }
     }
@@ -841,12 +841,12 @@ impl Session {
                         self.infos[slot as usize] = Some(mine.clone());
                         self.status = Status::Lobby;
                         log::info!("coop : salle {}, place {slot}", self.room);
-                        self.send(&Msg::Info(mine.clone()));
+                        self.send(&Msg::Info(Box::new(mine.clone())));
                     }
                     Some(Incoming::Server(Server::Join { s })) => {
                         if (s as usize) < MAX {
                             self.peers[s as usize] = true;
-                            self.send(&Msg::Info(mine.clone()));
+                            self.send(&Msg::Info(Box::new(mine.clone())));
                         }
                     }
                     Some(Incoming::Server(Server::Leave { s })) => {
@@ -881,7 +881,7 @@ impl Session {
 
     fn peer(&mut self, s: u8, m: Msg) {
         match m {
-            Msg::Info(i) => self.infos[s as usize] = Some(i),
+            Msg::Info(i) => self.infos[s as usize] = Some(*i),
             Msg::Start(st) => {
                 // partie creee tout de suite : les commandes qui suivent le lancement dans le meme lot de
                 // messages ne doivent pas se perdre (le jeu construit son monde a l'image suivante)
