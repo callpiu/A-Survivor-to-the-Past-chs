@@ -5,16 +5,18 @@
   "net.lan": "局域网直连",
   "net.original_hint": "点按服务器切换，默认使用原版联机服务",
   "net.custom_hint": "所有队友需使用同一服务器",
-  "net.lan_hint": "连接同一局域网，加入时输入房主地址",
+  "net.lan_hint": "支持 UU 和 Radmin，默认端口 27861",
   "net.address": "地址",
   "net.edit": "设置服务器地址",
   "net.ip": "本机地址",
   "net.refresh": "刷新网卡",
   "net.join": "输入房主地址",
   "net.custom_example": "例如 wss://game.example 或 ws://地址:端口",
-  "net.lan_example": "请输入房间显示的 IP:端口",
+  "net.lan_example": "输入房主 IP 或 IP:端口，默认 27861",
   "net.invalid": "地址无效，请检查格式和端口",
-  "net.bind": "无法创建房间，请检查本机地址和网络",
-  "net.lost": "连接失败或已断开，请检查房主地址",
-  "net.share": "请队友选择局域网直连，输入上方地址"
+  "net.bind": "请检查本机 IP 是否可用、端口是否被占用",
+  "net.lost": "请检查房主地址、虚拟网卡和网络连接",
+  "net.share": "请队友选择局域网直连，输入上方地址",
+  "net.manual": "手动输入本机 IP",
+  "net.bind_hint": "填本机 IP 或 IP:端口，清空后确认可自动选择"
 }

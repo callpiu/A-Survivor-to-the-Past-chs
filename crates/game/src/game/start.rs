@@ -294,6 +294,7 @@ impl Game {
         g.state = match g.opts.menu.as_deref() {
             None if first_run => State::NameEntry { purpose: NamePurpose::Setup, text: String::new(), sel: 0 },
             Some("coop_address") => State::NameEntry { purpose: NamePurpose::CustomServer, text: g.settings.coop_custom.clone(), sel: 0 },
+            Some("coop_bind") => State::NameEntry { purpose: NamePurpose::LanHost, text: g.settings.coop_bind.clone(), sel: 0 },
             Some("coop_ip") => State::NameEntry { purpose: NamePurpose::LanJoin, text: String::new(), sel: 0 },
             Some("setup") => State::NameEntry { purpose: NamePurpose::Setup, text: String::new(), sel: 0 },
             // 1.4.2 : curseur sur le portrait de l'ecran titre

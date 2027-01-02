@@ -72,6 +72,9 @@ pub struct Info {
     pub prestige: u32,
     /// Personnage et preparatifs choisis : les modificateurs de sa progression.
     pub mods: Option<RunMods>,
+    /// Armes indisponibles pour ce heros. Absent sur les anciens clients et replays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked: Option<Vec<u16>>,
     /// Demi-taille de son ecran (la partie prend la plus grande : les ennemis apparaissent hors de tous les ecrans).
     pub view: [f32; 2],
     pub version: String,
@@ -91,6 +94,9 @@ pub struct Hero {
     #[serde(default)]
     pub prestige: u32,
     pub mods: RunMods,
+    /// Armes indisponibles pour ce heros. Absent sur les anciens clients et replays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked: Option<Vec<u16>>,
 }
 
 /// Lancement par l'hote : tout ce qu'il faut pour construire la meme partie partout.
@@ -294,6 +300,14 @@ pub fn build_world(content: &sim::defs::Content, start: &Start, me: u8) -> World
         w.add_hero(k as u8, &h.character, h.mods.clone(), seed);
     }
     w.coop_scale();
+    // Une meme fusion doit etre valide sur toutes les machines, meme si les joueurs
+    // n'ont pas debloque les memes recettes. Conserver la liste avec son heros.
+    for (slot, h) in start.heroes.iter().enumerate() {
+        if let Some(locked) = &h.locked {
+            w.front(slot as u8);
+            w.locked_weapons.clone_from(locked);
+        }
+    }
     w.view_half = Vec2::from(start.view);
     w.local = me;
     w.front(me);
@@ -314,7 +328,7 @@ pub struct Run {
     out: (u64, Vec<u32>),
     sums: Vec<(u64, u64)>,
     remote_sums: Vec<(u64, u64)>,
-    pub desync: bool,
+    pub desync: Option<String>,
     /// Secondes passees a attendre les commandes des autres.
     pub stall: f32,
 }
@@ -323,7 +337,7 @@ impl Run {
     pub fn new(start: Start, me: u8) -> Run {
         let n = start.heroes.len();
         let delay = start.delay as u64;
-        Run { me, step: Lockstep::new(n, delay, 1), start, cmds: VecDeque::new(), out: (0, Vec::new()), sums: Vec::new(), remote_sums: Vec::new(), desync: false, stall: 0.0 }
+        Run { me, step: Lockstep::new(n, delay, 1), start, cmds: VecDeque::new(), out: (0, Vec::new()), sums: Vec::new(), remote_sums: Vec::new(), desync: None, stall: 0.0 }
     }
 
     /// Heros d'une place du serveur.
@@ -367,9 +381,9 @@ impl Run {
 
     fn compare(&mut self) {
         for &(k, h) in &self.remote_sums {
-            if self.sums.iter().any(|s| s.0 == k && s.1 != h) {
+            if let Some(&(_, local)) = self.sums.iter().find(|s| s.0 == k && s.1 != h) {
                 log::warn!("coop : desynchronisation au pas {k}");
-                self.desync = true;
+                self.desync.get_or_insert_with(|| format!("checksum tick={k} local={local:016x} remote={h:016x}"));
             }
         }
         let last = self.sums.last().map_or(0, |s| s.0);
@@ -419,7 +433,7 @@ impl Run {
         for &(h, k, _) in &due {
             if k < ticks {
                 log::warn!("coop : choix du heros {h} en retard (pas {k} < {ticks})");
-                self.desync = true;
+                self.desync.get_or_insert_with(|| format!("late_choice hero={h} expected={k} actual={ticks}"));
             }
         }
         due.into_iter().map(|(h, _, c)| (h, c)).collect()
@@ -702,7 +716,7 @@ impl Session {
                 #[cfg(not(target_arch = "wasm32"))]
                 {
                     let link = if room == "new" {
-                        ip.parse().ok().and_then(|ip| lan::host(ip).ok())
+                        lan::address(ip).and_then(|addr| lan::host(addr).ok())
                     } else {
                         lan::address(room).map(lan::join)
                     };
@@ -730,7 +744,7 @@ impl Session {
         for (k, &(name, character, ready)) in players.iter().enumerate().take(MAX) {
             s.peers[k] = true;
             let mods = ready.then(RunMods::default);
-            s.infos[k] = Some(Info { name: name.into(), character: character.into(), skin: String::new(), aura: String::new(), prestige: 0, mods, view: [240.0, 135.0], version: String::new() });
+            s.infos[k] = Some(Info { name: name.into(), character: character.into(), skin: String::new(), aura: String::new(), prestige: 0, locked: None, mods, view: [240.0, 135.0], version: String::new() });
         }
         s
     }
@@ -895,7 +909,7 @@ impl Session {
         let mut view = [0.0f32; 2];
         for s in self.players() {
             let i = self.infos[s as usize].as_ref()?;
-            heroes.push(Hero { slot: s, name: i.name.clone(), character: i.character.clone(), skin: i.skin.clone(), aura: i.aura.clone(), prestige: i.prestige, mods: i.mods.clone()? });
+            heroes.push(Hero { slot: s, name: i.name.clone(), character: i.character.clone(), skin: i.skin.clone(), aura: i.aura.clone(), prestige: i.prestige, locked: i.locked.clone(), mods: i.mods.clone()? });
             view = [view[0].max(i.view[0]), view[1].max(i.view[1])];
         }
         Some(Start { seed, map: map.to_string(), delay: delay_for(self.rtt), view, heroes, difficulty, seals })
@@ -964,11 +978,115 @@ mod tests {
             delay: 4,
             view: [240.0, 135.0],
             heroes: vec![
-                Hero { slot: 0, name: "a".into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, mods: mods.clone() },
-                Hero { slot: 2, name: "b".into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, mods },
+                Hero { slot: 0, name: "a".into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, locked: None, mods: mods.clone() },
+                Hero { slot: 2, name: "b".into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, locked: None, mods },
             ],
             difficulty: 1,
             seals: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn coop_fusion_with_different_unlocks() {
+        let c = content();
+        let mut start = two_start(&c);
+        let master = c.weapon_index("master_sword").unwrap();
+        start.heroes[0].locked = Some(vec![master]);
+        start.heroes[1].locked = Some(Vec::new());
+        let combat = c.weapon_index("combat_sword").unwrap();
+        let sword = c.weapon_index("sword").unwrap();
+        let mut worlds = [build_world(&c, &start, 0), build_world(&c, &start, 1)];
+        assert!(worlds[1].locked_weapons.is_empty());
+        for w in &mut worlds {
+            w.front(0);
+            w.weapons.clear();
+            w.add_weapon(sword);
+            w.weapons[0].level = c.weapons[sword as usize].max_level();
+            for item in ["heart_container", "mirror_shield"] {
+                let id = c.passive_index(item).unwrap();
+                w.apply_offer(Offer::NewPassive(id));
+                w.passives.last_mut().unwrap().level = c.passives[id as usize].max_level();
+            }
+            w.recompute_stats();
+            w.pending_levels = 1;
+            w.front(w.local);
+        }
+        let cmd = choose(&mut worlds[0]).unwrap();
+        assert!(matches!(cmd, Cmd::Level { offer: Some(Offer::Evolve(id)), .. } if id == combat));
+        for w in &mut worlds {
+            apply_cmd(w, 0, &cmd);
+        }
+        let inputs = [PlayerInput { attack: true, ..Default::default() }; 2];
+        for _ in 0..30 {
+            for w in &mut worlds {
+                for _ in 0..SUM_EVERY {
+                    w.tick_all(&inputs);
+                    w.events.clear();
+                }
+            }
+            assert_eq!(worlds[0].checksum(), worlds[1].checksum(), "tick {}", worlds[0].ticks);
+        }
+        for w in &mut worlds {
+            w.front(0);
+            assert_eq!(w.weapons[0].id, combat);
+        }
+    }
+
+    #[test]
+    fn coop_detects_real_divergence() {
+        let mut r = Run::new(two_start(&content()), 0);
+        r.receive(1, Msg::Sum { k: SUM_EVERY, h: "a".into() });
+        r.sum(SUM_EVERY, 11);
+        assert!(r.desync.unwrap().starts_with("checksum"));
+        let mut r = Run::new(two_start(&content()), 1);
+        r.receive(0, Msg::Cmd { k: 15, c: Cmd::Level { offer: None, rerolls: 0 } });
+        r.due_cmds(16);
+        assert!(r.desync.unwrap().starts_with("late_choice"));
+    }
+
+    #[test]
+    fn coop_full_party_stays_in_step() {
+        let c = content();
+        for n in [3, 4] {
+            let mut st = two_start(&c);
+            st.heroes.resize(n, st.heroes[0].clone());
+            for (i, h) in st.heroes.iter_mut().enumerate() {
+                h.slot = i as u8;
+                h.locked = Some(if i % 2 == 0 { vec![c.weapon_index("master_sword").unwrap()] } else { vec![] });
+                if i == 1 { h.character = "zelda".into(); }
+            }
+            let mut games: Vec<_> = (0..n).map(|i| build_world(&c, &st, i as u8)).collect();
+            for w in &mut games {
+                for i in 0..n {
+                    w.front(i as u8);
+                    w.player.god = true;
+                    w.pending_levels = 4;
+                    w.pending_chests.push(true);
+                }
+                w.front(w.local);
+            }
+            let seconds = if n == 3 { 900 } else { 180 };
+            for t in 1..=60 * seconds {
+                let mut inputs = Vec::new();
+                for i in 0..n {
+                    if t % (31 + 13 * i) == 0 {
+                        if let Some(cmd) = choose(&mut games[i]) {
+                            for w in &mut games { apply_cmd(w, i as u8, &cmd); }
+                        }
+                    }
+                    let angle = i as f32 * 1.7 + t as f32 * 0.001;
+                    inputs.push(PlayerInput { move_dir: Vec2::from_angle(angle), attack: true, ..Default::default() });
+                }
+                for w in &mut games {
+                    w.tick_all(&inputs);
+                    w.events.clear();
+                }
+                if t % 120 == 0 {
+                    for w in &games[1..] {
+                        assert_eq!(w.checksum(), games[0].checksum(), "{n} players, tick {t}");
+                    }
+                }
+            }
         }
     }
 
@@ -1047,7 +1165,7 @@ mod tests {
         assert!(picks[0] >= 4 && picks[1] >= 4, "des choix ont ete faits en pleine partie ({picks:?})");
         assert!(exposed, "la protection d'un joueur qui tarde a choisir s'arrete");
         assert!(sown, "les spores des deux joueurs touchent des ennemis");
-        assert!(!r[0].desync && !r[1].desync);
+        assert!(r[0].desync.is_none() && r[1].desync.is_none());
         assert!(w[0].horde.len() > 5);
         // un joueur part : retire au meme pas des deux cotes
         w[0].retire(1);
@@ -1264,6 +1382,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(target_arch = "wasm32"))]
     fn server_address_rules() {
         assert_eq!(custom_base("https://Example.org:443/").as_deref(), Some("wss://example.org:443"));
         assert_eq!(custom_base("relay.example").as_deref(), Some("wss://relay.example"));
@@ -1272,6 +1391,13 @@ mod tests {
             assert!(custom_base(s).is_none(), "{s}");
         }
         assert!(valid_lan("192.168.5.10:45341"));
+        assert!(valid_lan("172.19.10.9"));
+        assert!(valid_lan("26.42.7.1"));
+        assert_eq!(lan::address("26.42.7.1").unwrap().port(), 27861);
+        assert_eq!(lan::address("172.19.10.9:33445").unwrap().port(), 33445);
+        for addr in ["0.0.0.0", "10.0.0.1:0", "26.4.2.1:65536", "26.2.3.256", "26.4.2.1:", "26.1.2.3:+8"] {
+            assert!(!valid_lan(addr));
+        }
         assert!(!valid_lan("example.org:45341"));
         assert!(!valid_lan("8.8.8.8:443"));
     }
@@ -1284,8 +1410,8 @@ mod tests {
 
     fn round_trip(endpoint: Endpoint) {
         let c = content();
-        let info = |name: &str| Info { name: name.into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, mods: Some(RunMods::default()), view: [240.0, 135.0], version: crate::title::VERSION.into() };
-        let (ia, ib) = (info("hote"), info("invite"));
+        let info = |name: &str| Info { name: name.into(), character: "link".into(), skin: String::new(), aura: String::new(), prestige: 0, locked: Some(vec![1, 2]), mods: Some(RunMods::default()), view: [240.0, 135.0], version: crate::title::VERSION.into() };
+        let (ia, ib) = (info("hote"), Info { locked: Some(vec![4]), ..info("invite") });
         let t0 = std::time::Instant::now();
         let now = || t0.elapsed().as_secs_f64();
         let wait = |s: &mut Session, i: &Info, until: &dyn Fn(&Session) -> bool| {
@@ -1314,6 +1440,10 @@ mod tests {
         assert_eq!(sb.seed, 11);
         let mut wa = build_world(&c, &start, 0);
         let mut wb = build_world(&c, &sb, 1);
+        assert_eq!(wa.locked_weapons, vec![1, 2]);
+        assert_eq!(wb.locked_weapons, vec![4]);
+        assert_eq!(wa.others[0].locked_weapons, wb.locked_weapons);
+        assert_eq!(wb.others[0].locked_weapons, wa.locked_weapons);
         a.run = Some(Run::new(start, 0));
         b.run = Some(Run::new(sb, 1));
         let ticks = 1200u64;
@@ -1356,7 +1486,7 @@ mod tests {
             assert!(now() < 120.0, "partie trop longue");
         }
         assert_eq!(wa.checksum(), wb.checksum(), "parties differentes apres {ticks} pas");
-        assert!(!a.run.as_ref().unwrap().desync && !b.run.as_ref().unwrap().desync);
+        assert!(a.run.as_ref().unwrap().desync.is_none() && b.run.as_ref().unwrap().desync.is_none());
         println!("coop serveur : {ticks} pas en {:.1} s, {stalls} attentes, aller-retour {:.0} ms", now(), a.rtt);
         // l'invite part : l'hote est prevenu
         drop(b);

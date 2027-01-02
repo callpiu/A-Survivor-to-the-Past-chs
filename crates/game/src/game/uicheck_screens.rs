@@ -1049,7 +1049,7 @@ impl Game {
         let heroes: Vec<crate::coop::Hero> = players
             .iter()
             .enumerate()
-            .map(|(k, p)| crate::coop::Hero { slot: k as u8, name: p.0.into(), character: p.1.into(), prestige: 3, skin: String::new(), aura: String::new(), mods: sim::mods::RunMods::default() })
+            .map(|(k, p)| crate::coop::Hero { slot: k as u8, name: p.0.into(), character: p.1.into(), prestige: 3, skin: String::new(), aura: String::new(), locked: None, mods: sim::mods::RunMods::default() })
             .collect();
         let start = crate::coop::Start { seed: 3, map: self.world.map_id.clone(), delay: 4, view: [240.0, 135.0], heroes, difficulty: 1, seals: Vec::new() };
         let mut w = crate::coop::build_world(&self.content, &start, 0);

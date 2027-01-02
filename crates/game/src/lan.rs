@@ -1,4 +1,4 @@
-//! One short-lived room, owned by the host's Link. Only the selected private interface listens.
+//! One short-lived room, owned by the host's Link. Only the selected LAN or virtual adapter listens.
 //! LAN frames are newline-delimited JSON. A versioned greeting precedes any game messages.
 //! No profile keys, HTTP requests or external discovery services are involved.
 use super::{Event, Link, Msg, Server, MAX};
@@ -12,8 +12,27 @@ use std::{
 const LIMIT: usize = 16384;
 const TIMEOUT: Duration = Duration::from_secs(6);
 
+const PORT: u16 = 27861;
+
+fn radmin(ip: Ipv4Addr) -> bool {
+    ip.octets()[0] == 26
+}
+
 fn local(ip: Ipv4Addr) -> bool {
-    ip.is_private() || ip.is_link_local() || ip.is_loopback()
+    ip.is_private() || ip.is_link_local() || ip.is_loopback() || radmin(ip)
+}
+
+// 26/8 is not RFC1918 space. Require a virtual LAN route, never send the
+// game greeting over an unrelated default route when the adapter is down.
+fn virtual_route(dest: SocketAddrV4) -> io::Result<()> {
+    if radmin(*dest.ip()) {
+        let probe = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+        probe.connect(dest)?;
+        if !matches!(probe.local_addr()?.ip(), IpAddr::V4(src) if radmin(src)) {
+            return Err(ErrorKind::NetworkUnreachable.into());
+        }
+    }
+    Ok(())
 }
 
 pub fn interfaces() -> Vec<String> {
@@ -52,10 +71,14 @@ pub fn interfaces() -> Vec<String> {
 }
 
 pub fn address(input: &str) -> Option<SocketAddrV4> {
-    input
-        .parse::<SocketAddrV4>()
-        .ok()
-        .filter(|a| local(*a.ip()) && a.port() != 0)
+    let addr = match input.trim().split_once(':') {
+        Some((host, port)) if port.bytes().all(|c| c.is_ascii_digit()) => {
+            SocketAddrV4::new(host.parse().ok()?, port.parse().ok()?)
+        }
+        Some(_) => return None,
+        None => SocketAddrV4::new(input.trim().parse().ok()?, PORT),
+    };
+    (local(*addr.ip()) && addr.port() != 0).then_some(addr)
 }
 
 struct Wire {
@@ -137,7 +160,7 @@ fn notice(s: Server) -> String {
     format!("S {}", serde_json::to_string(&s).unwrap())
 }
 fn greeting() -> String {
-    format!("ASTP-LAN/1 {}", crate::title::VERSION)
+    format!("ASTP-LAN/2 {}", crate::title::VERSION)
 }
 fn link(
     run: impl FnOnce(Receiver<String>, Sender<Event>) -> io::Result<()> + Send + 'static,
@@ -154,6 +177,7 @@ fn link(
 
 pub fn join(addr: SocketAddrV4) -> Link {
     link(move |out, incoming| {
+        virtual_route(addr)?;
         let mut peer = Wire::new(TcpStream::connect_timeout(&addr.into(), TIMEOUT)?)?;
         peer.send(&greeting());
         loop {
@@ -185,11 +209,11 @@ fn broadcast(peers: &mut [Option<Wire>], except: usize, line: &str) {
     }
 }
 
-pub fn host(ip: Ipv4Addr) -> io::Result<Link> {
-    if !local(ip) {
+pub fn host(addr: SocketAddrV4) -> io::Result<Link> {
+    if !local(*addr.ip()) {
         return Err(ErrorKind::InvalidInput.into());
     }
-    let listener = TcpListener::bind((ip, 0))?;
+    let listener = TcpListener::bind(addr)?;
     listener.set_nonblocking(true)?;
     let room = listener.local_addr()?.to_string();
     Ok(link(move |out, incoming| {
@@ -220,7 +244,7 @@ pub fn host(ip: Ipv4Addr) -> io::Result<Link> {
             }
             if let Ok((socket, remote)) = listener.accept() {
                 if let IpAddr::V4(ip) = remote.ip() {
-                    if local(ip) {
+                    if local(ip) && radmin(ip) == radmin(*addr.ip()) {
                         if let Ok(mut w) = Wire::new(socket) {
                             if let Some(id) = (1..MAX).find(|&id| peers[id].is_none() && !playing) {
                                 peers[id] = Some(w);

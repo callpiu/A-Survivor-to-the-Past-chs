@@ -34,6 +34,9 @@ pub struct Settings {
     pub coop_server: crate::coop::Endpoint,
     #[serde(default)]
     pub coop_custom: String,
+    /// Empty selects the first detected LAN adapter. Only used when hosting.
+    #[serde(default)]
+    pub coop_bind: String,
     /// Filtre sonore old-school (actif par defaut).
     #[serde(default)]
     pub filter: AudioFilter,
@@ -112,6 +115,7 @@ impl Default for Settings {
             lang: d_lang(),
             coop_server: Default::default(),
             coop_custom: String::new(),
+            coop_bind: String::new(),
             filter: AudioFilter::default(),
             master: d_master(),
             music: d_music(),

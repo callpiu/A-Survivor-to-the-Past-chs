@@ -289,6 +289,7 @@ enum NamePurpose {
     Room,
     CustomServer,
     LanJoin,
+    LanHost,
     /// Code de liaison d'une sauvegarde en ligne (remplace le joueur actif).
     Link,
     /// Recherche d'un personnage ou d'un article ; retour a l'ecran d'origine.
@@ -307,7 +308,7 @@ fn typed_len(p: &NamePurpose) -> usize {
     match p {
         NamePurpose::Room => crate::coop::CODE_LEN,
         NamePurpose::CustomServer => crate::coop::CUSTOM_LEN,
-        NamePurpose::LanJoin => crate::coop::LAN_LEN,
+        NamePurpose::LanHost | NamePurpose::LanJoin => crate::coop::LAN_LEN,
         NamePurpose::Link => crate::words::TYPED,
         _ => players::MAX_LEN,
     }

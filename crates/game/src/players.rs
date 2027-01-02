@@ -301,13 +301,14 @@ const COLS: usize = 10;
 const ROWS: usize = 7;
 /// Boutons sous la grille.
 pub const ERASE: usize = COLS * ROWS;
-pub const DONE: usize = COLS * ROWS + 1;
+pub const DONE: usize = ERASE + 1;
 
 fn address(max: usize) -> bool {
     matches!(max, crate::coop::CUSTOM_LEN | crate::coop::LAN_LEN)
 }
 
 fn grid_char(k: usize, max: usize) -> Option<char> {
+    if max == crate::coop::LAN_LEN { return "123456789.0:".chars().nth(k); }
     if address(max) {
         return "0123456789.:-/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ    ".chars().nth(k).filter(|c| *c != ' ');
     }
@@ -327,17 +328,22 @@ pub struct NameLayout {
     pub hint_y: f32,
 }
 
-pub fn name_layout(view: Vec2) -> NameLayout {
-    let cs = 20.0;
-    let gw = cs * COLS as f32;
+fn grid_size(max: usize) -> (usize,usize) {
+    if max == crate::coop::LAN_LEN { (3,4) } else { (COLS,ROWS) }
+}
+
+fn name_layout(view: Vec2, max: usize) -> NameLayout {
+    let cs = if max == crate::coop::LAN_LEN { 35.0 } else { 20.0 };
+    let (cols, rows) = grid_size(max);
+    let gw = cs * cols as f32;
     let x0 = ((view.x - gw) * 0.5).round();
     let top = ((view.y - 300.0) * 0.5).max(4.0).round();
     let field = (Vec2::new(((view.x - 200.0) * 0.5).round(), top + 32.0), Vec2::new(200.0, 22.0));
     let gy = top + 66.0;
-    let cells = (0..COLS * ROWS)
-        .map(|k| (Vec2::new(x0 + (k % COLS) as f32 * cs, gy + (k / COLS) as f32 * cs), Vec2::splat(cs - 2.0)))
+    let cells = (0..cols * rows)
+        .map(|k| (Vec2::new(x0 + (k % cols) as f32 * cs, gy + (k / cols) as f32 * cs), Vec2::splat(cs - 2.0)))
         .collect();
-    let by = gy + ROWS as f32 * cs + 8.0;
+    let by = gy + rows as f32 * cs + 8.0;
     let bw = 96.0;
     let erase = (Vec2::new((view.x * 0.5 - bw - 4.0).round(), by), Vec2::new(bw, 20.0));
     let done = (Vec2::new((view.x * 0.5 + 4.0).round(), by), Vec2::new(bw, 20.0));
@@ -355,8 +361,11 @@ pub enum NameAction {
 /// Saisie de `max` lettres au plus : clavier brut (les lettres ne sont pas des commandes de menu ici), manette, souris.
 pub fn name_input(ctx: &Ctx, nav: &NavIn, max: usize, text: &mut String, sel: &mut usize) -> NameAction {
     let i = &ctx.input;
-    let l = name_layout(ctx.view);
-    let n = DONE + 1;
+    let l = name_layout(ctx.view, max);
+    let (cols, rows) = grid_size(max);
+    let erase = l.cells.len();
+    let done = erase + 1;
+    let n = done + 1;
     let pad = i.last_device == Device::Gamepad;
     let mut act = NameAction::None;
     // clavier
@@ -388,36 +397,36 @@ pub fn name_input(ctx: &Ctx, nav: &NavIn, max: usize, text: &mut String, sel: &m
     let right = i.key_pressed(KeyCode::ArrowRight) || (pad && nav.right);
     let s = *sel;
     if up || down {
-        *sel = if s >= ERASE {
+        *sel = if s >= erase {
             if up {
-                ERASE - COLS + if s == DONE { COLS - 1 } else { 0 }
-            } else if s == ERASE {
+                erase - cols + if s == done { cols - 1 } else { 0 }
+            } else if s == erase {
                 0
             } else {
-                COLS - 1
+                cols - 1
             }
         } else {
-            let r = s / COLS;
-            let c = s % COLS;
+            let r = s / cols;
+            let c = s % cols;
             if up && r == 0 {
-                if c < COLS / 2 { ERASE } else { DONE }
+                if c < cols / 2 { erase } else { done }
             } else if up {
-                s - COLS
-            } else if r + 1 == ROWS {
-                if c < COLS / 2 { ERASE } else { DONE }
+                s - cols
+            } else if r + 1 == rows {
+                if c < cols / 2 { erase } else { done }
             } else {
-                s + COLS
+                s + cols
             }
         };
         return NameAction::Moved;
     }
     if left || right {
-        *sel = if s >= ERASE {
-            if s == ERASE { DONE } else { ERASE }
+        *sel = if s >= erase {
+            if s == erase { done } else { erase }
         } else {
-            let r = s / COLS;
-            let c = (s % COLS + if right { 1 } else { COLS - 1 }) % COLS;
-            r * COLS + c
+            let r = s / cols;
+            let c = (s % cols + if right { 1 } else { cols - 1 }) % cols;
+            r * cols + c
         };
         return NameAction::Moved;
     }
@@ -451,11 +460,11 @@ pub fn name_input(ctx: &Ctx, nav: &NavIn, max: usize, text: &mut String, sel: &m
     if let Some(k) = pick.filter(|&k| k < n) {
         *sel = k;
         match k {
-            ERASE => {
+            key if key == erase => {
                 text.pop();
                 return NameAction::Typed;
             }
-            DONE => return NameAction::Done,
+            key if key == done => return NameAction::Done,
             _ => {
                 if let Some(c) = grid_char(k, max) {
                     if text.chars().count() < max {
@@ -479,7 +488,7 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
     list.set(Space::Ui, Blend::Alpha);
     list.probe_layer();
     list.rect(white, Vec2::ZERO, view, [0.01, 0.01, 0.05, 0.82]);
-    let l = name_layout(view);
+    let l = name_layout(view, max);
     text(list, main, title, Vec2::new(view.x * 0.5, l.title_y), 2.0, WHITE, Align::Center);
     // 1.5.1 : code d'une sauvegarde : cinq mots y tiennent
     let words = max == crate::words::TYPED;
@@ -499,6 +508,7 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
     }
     let fy = crate::hud::mid_y(main, fp.y, fs.y, 1.0);
     let at = Vec2::new(fp.x + 8.0, fy);
+    let full_len = name.chars().count();
     let mut name = name;
     if address(max) {
         while main.measure(name) as f32 > fs.x - 64.0 && !name.is_empty() {
@@ -506,10 +516,10 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
         }
     }
     let w = if words { crate::words::draw_typed(list, main, name, at) } else { text(list, main, name, at, 1.0, WHITE, Align::Left) };
-    if name.chars().count() < max.max(MAX_LEN) && (rt * 2.0).fract() < 0.6 {
+    if full_len < max.max(MAX_LEN) && (rt * 2.0).fract() < 0.6 {
         list.rect(white, Vec2::new(fp.x + 9.0 + w, fy + 12.0), Vec2::new(6.0, 1.0), GOLD);
     }
-    let count = if words { crate::words::count(name) } else { format!("{}/{max}", name.chars().count()) };
+    let count = if words { crate::words::count(name) } else { format!("{full_len}/{max}") };
     text(list, main, &count, Vec2::new(fp.x + fs.x - 6.0, fy), 1.0, DIMMED, Align::Right);
     for (k, &(p, s)) in l.cells.iter().enumerate() {
         let selected = k == sel;
@@ -533,7 +543,9 @@ pub fn draw_name(list: &mut DrawList, ctx: &Ctx, lang: &Lang, (title, hint): (&s
             None => {}
         }
     }
-    for (k, r, key) in [(ERASE, l.erase, "ui.erase"), (DONE, l.done, "ui.done")] {
+    let erase = l.cells.len();
+    let done = erase + 1;
+    for (k, r, key) in [(erase, l.erase, "ui.erase"), (done, l.done, "ui.done")] {
         let selected = sel == k;
         list.rect(white, r.0, r.1, with_alpha(BACK, 0.9));
         frame_rect(list, white, r.0, r.1, if selected { GOLD } else { [1.0, 1.0, 1.0, 0.3] });

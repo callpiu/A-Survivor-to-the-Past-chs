@@ -228,7 +228,7 @@ def main():
     (res / "mipmap-anydpi-v26").mkdir(exist_ok=True)
     (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(ADAPTIVE, encoding="utf-8")
     (work / "AndroidManifest.xml").write_text(
-        MANIFEST.format(package=PACKAGE, code=version_code(VERSION)+1, version=VERSION+"-zh.2"), encoding="utf-8")
+        MANIFEST.format(package=PACKAGE, code=version_code(VERSION)+3, version=VERSION+"-zh.4"), encoding="utf-8")
     flat = work / "res.zip"
     subprocess.run([str(tools / f"aapt2{EXE}"), "compile", "--dir", str(res), "-o", str(flat)], check=True)
     base = work / "base.apk"

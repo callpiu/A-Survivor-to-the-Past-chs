@@ -754,6 +754,8 @@ impl World {
         self.warp = Some(t);
         if t <= 0.0 {
             self.enter_step(self.step + 1);
+            // Finir le pas (portail, recyclage) du meme point de vue pour tous.
+            self.front(0);
             let step = self.step;
             self.events.push(Event::Warped { step });
         }
@@ -1108,11 +1110,14 @@ impl World {
         if self.others.is_empty() || !self.player.alive {
             return;
         }
-        let others: Vec<Vec2> = self.others.iter().filter(|h| h.player.alive).map(|h| h.player.pos).collect();
+        // front() permute les autres selon le point de vue. A quatre, l'ordre des
+        // trois additions flottantes peut changer les bits de la position.
+        let mut others: Vec<_> = self.others.iter().filter(|h| h.player.alive).map(|h| (h.player.slot, h.player.pos)).collect();
+        others.sort_unstable_by_key(|h| h.0);
         if others.is_empty() {
             return;
         }
-        let c = others.iter().copied().sum::<Vec2>() / others.len() as f32;
+        let c = others.iter().map(|h| h.1).sum::<Vec2>() / others.len() as f32;
         let d = self.player.pos - c;
         if d.length() > LEASH {
             self.player.pos = c + d.normalize() * LEASH;

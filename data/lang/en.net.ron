@@ -5,16 +5,18 @@
   "net.lan": "LAN",
   "net.original_hint": "Select Server to change connection",
   "net.custom_hint": "Use the same server as your party",
-  "net.lan_hint": "Join via the host address on your LAN",
+  "net.lan_hint": "UU or Radmin LAN. Default port 27861",
   "net.address": "Address",
   "net.edit": "Server address",
   "net.ip": "Host IP",
   "net.refresh": "Refresh",
   "net.join": "Host address",
   "net.custom_example": "wss://game.example or ws://host:port",
-  "net.lan_example": "Enter IP:port shown in the room",
+  "net.lan_example": "Host IP or IP:port. Default 27861",
   "net.invalid": "Check the address and port",
-  "net.bind": "Check your LAN and host address",
-  "net.lost": "Check the LAN and host address",
-  "net.share": "Share this IP:port with LAN players"
+  "net.bind": "Check local IP and port availability",
+  "net.lost": "Check the host IP and LAN connection",
+  "net.share": "Share this IP:port with LAN players",
+  "net.manual": "Enter local IP",
+  "net.bind_hint": "Local IP or IP:port. Clear for auto."
 }

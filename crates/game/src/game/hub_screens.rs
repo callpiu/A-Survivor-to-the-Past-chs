@@ -962,10 +962,16 @@ impl Game {
         let act = players::name_input(ctx, nav, typed_len(&purpose), &mut text, &mut sel);
         match purpose {
             // code de salle : lettres sans ambiguite, en majuscules
-            NamePurpose::LanJoin | NamePurpose::CustomServer => {
+            NamePurpose::LanHost | NamePurpose::LanJoin | NamePurpose::CustomServer => {
                 if (ctx.input.key(KeyCode::ControlLeft) || ctx.input.key(KeyCode::ControlRight)) && ctx.input.key_pressed(KeyCode::KeyV) {
                     if let Some(s) = clipboard::get() {
-                        text = s.trim().chars().filter(char::is_ascii_graphic).take(typed_len(&purpose)).collect();
+                        let pasted = s.trim();
+                        text = if pasted.len() <= typed_len(&purpose) && pasted.chars().all(|c| c.is_ascii_graphic()) {
+                            pasted.to_string()
+                        } else {
+                            self.toast("net.invalid");
+                            String::new()
+                        };
                     }
                 }
             }
@@ -988,6 +994,7 @@ impl Game {
                     NamePurpose::Create(k) => State::Players { sel: k },
                     NamePurpose::Rename => State::Players { sel: self.profile.slot },
                     NamePurpose::Room | NamePurpose::LanJoin => State::Coop { sel: 1 },
+                    NamePurpose::LanHost => State::Coop { sel: 4 },
                     NamePurpose::CustomServer => State::Coop { sel: 3 },
                     NamePurpose::Link => State::Records { tab: records::TAB_SAVE, sel: records::SAVE_JOIN, armed: false },
                     NamePurpose::Search(SearchIn::Chars { page, sel }) => State::CharFind { page, sel, cur: 0 },
@@ -1010,6 +1017,7 @@ impl Game {
                     return State::CharFind { page, sel, cur: n - 1 };
                 }
                 let bad = match purpose {
+                    NamePurpose::LanHost => !name.is_empty() && !crate::coop::valid_lan(&name),
                     NamePurpose::LanJoin => !crate::coop::valid_lan(&name),
                     NamePurpose::CustomServer => crate::coop::custom_base(&name).is_none(),
                     NamePurpose::Room => name.len() != crate::coop::CODE_LEN,
@@ -1018,7 +1026,7 @@ impl Game {
                 };
                 if bad {
                     self.sfx(ctx, "error");
-                    if matches!(purpose, NamePurpose::LanJoin | NamePurpose::CustomServer) { self.toast("net.invalid"); }
+                    if matches!(purpose, NamePurpose::LanHost | NamePurpose::LanJoin | NamePurpose::CustomServer) { self.toast("net.invalid"); }
                     if matches!(purpose, NamePurpose::Link) && !name.is_empty() {
                         self.toast("ui.words.bad");
                     }
@@ -1223,6 +1231,13 @@ impl Game {
                 self.profile.name = name;
                 self.sfx(ctx, "confirm");
                 State::Avatars { sel: self.profile.avatar, setup: true }
+            }
+            NamePurpose::LanHost => {
+                self.settings.coop_bind = name;
+                self.settings.save(&root);
+                self.refresh_lan();
+                self.sfx(ctx, "confirm");
+                State::Coop { sel: 0 }
             }
             NamePurpose::CustomServer => {
                 self.settings.coop_custom = name;

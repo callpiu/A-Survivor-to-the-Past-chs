@@ -22,7 +22,7 @@ pub(super) enum LobbyItem {
 }
 
 fn coop_y(view: Vec2, k: usize) -> f32 {
-    (view.y * 0.38).round() + k as f32 * 24.0
+    (view.y * 0.38).round() + k as f32 * if view.y < 300.0 { 21.0 } else { 24.0 }
 }
 
 impl Game {
@@ -63,6 +63,7 @@ impl Game {
             aura: crate::custom::aura_id(&self.profile, &self.opts.character).to_string(),
             prestige: self.profile.prestige,
             mods: self.coop_ready.then(|| self.hero_mods()),
+            locked: self.coop_ready.then(|| self.locked_weapons()),
             view: super::SIM_HALF.into(),
             version: title::VERSION.to_string(),
         }
@@ -71,6 +72,16 @@ impl Game {
     pub(super) fn refresh_lan(&mut self) {
         if self.settings.coop_server == Endpoint::Lan {
             self.lan_ips = coop::interfaces();
+            let saved = &self.settings.coop_bind;
+            if coop::valid_lan(saved) {
+                // Keep an explicitly selected IP even while its adapter is offline.
+                // A failed bind should never silently host on another interface.
+                if let Some(at) = self.lan_ips.iter().position(|ip| ip == saved) {
+                    self.lan_ips.rotate_left(at);
+                } else {
+                    self.lan_ips.insert(0, saved.clone());
+                }
+            }
         }
     }
 
@@ -138,7 +149,7 @@ impl Game {
     pub(super) fn update_coop_menu(&mut self, ctx: &mut Ctx, nav: &NavIn, mut sel: usize) -> State {
         let view = ctx.view;
         let mode = self.settings.coop_server;
-        let n = if mode == Endpoint::Original { 4 } else { 5 };
+        let n = match mode { Endpoint::Original => 4, Endpoint::Custom => 5, Endpoint::Lan => 6 };
         sel = sel.min(n - 1);
         let (pick, moved) = menus::input_menu(nav, view, n, &mut sel, |k| coop_y(view, k), 302.0);
         if moved {
@@ -170,7 +181,13 @@ impl Game {
                 self.lan_ips.rotate_left((i + if nav.left { len - 1 } else { 1 }) % len);
             }
             self.sfx(ctx, "cursor");
+            self.settings.coop_bind = self.lan_ips.first().cloned().unwrap_or_default();
+            self.settings.save(&ctx.root);
             return State::Coop { sel: 3 };
+        }
+        if mode == Endpoint::Lan && pick == Some(4) {
+            self.hub_toast.1 = 0.0;
+            return State::NameEntry { purpose: NamePurpose::LanHost, text: self.settings.coop_bind.clone(), sel: 0 };
         }
         match pick {
             Some(0) => {
@@ -291,7 +308,9 @@ impl Game {
         self.restart(ctx);
         self.world = coop::build_world(&self.content, &start, me as u8);
         self.world.shot_hit = self.shot_hit.clone();
-        self.world.locked_weapons = self.locked_weapons();
+        if start.heroes[me].locked.is_none() {
+            self.world.locked_weapons = self.locked_weapons();
+        }
         self.coop_setup(ctx, &start);
         // 1.4.1 : replay de la partie (le meme dans chaque jeu : commandes et choix de tous)
         let o = &self.opts;
@@ -302,7 +321,7 @@ impl Game {
             map: start.map.clone(),
             character: start.heroes[0].character.clone(),
             mods: Some(start.heroes[0].mods.clone()),
-            locked: self.world.locked_weapons.clone(),
+            locked: start.heroes[0].locked.clone().unwrap_or_else(|| self.world.locked_weapons.clone()),
             view: start.view,
             difficulty: Some(start.difficulty),
             seals: start.seals.clone(),
@@ -346,7 +365,9 @@ impl Game {
         let locked = rep.locked.clone();
         self.world = coop::build_world(&self.content, &start, 0);
         self.world.shot_hit = self.shot_hit.clone();
-        self.world.locked_weapons = locked;
+        if start.heroes[0].locked.is_none() {
+            self.world.locked_weapons = locked;
+        }
         // partie d'une version d'avant : personne ne tombe
         if self.opts.god {
             self.world.player.god = true;
@@ -421,7 +442,14 @@ impl Game {
                 self.world.retire(h);
                 self.rec_team(None, h);
             }
-            if run.desync {
+            if let Some(reason) = &run.desync {
+                // Dernier incident seulement, sans pseudo, adresse, profil ni contenu des messages.
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let report = format!("zh.4 players={} me={} delay={} tick={}\n{reason}\n",
+                        run.start.heroes.len(), run.me, run.start.delay, self.world.ticks);
+                    let _ = std::fs::write(ctx.root.join("coop-desync.log"), report);
+                }
                 lost = Some("ui.coop.desync");
             }
         }
@@ -672,6 +700,7 @@ impl Game {
         } else if mode == Endpoint::Lan {
             let ip = self.lan_ips.first().map_or(l.get("net.refresh"), String::as_str);
             items.push((format!("{}  < {ip} >", l.get("net.ip")), true));
+            items.push((l.get("net.manual").to_owned(), true));
         }
         items.push((l.get("ui.back").to_owned(), true));
         text(list, main, l.get(help), Vec2::new(view.x * 0.5, view.y - 31.0), 1.0, SOFT, Align::Center);
