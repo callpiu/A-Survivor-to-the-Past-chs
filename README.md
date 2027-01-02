@@ -1,23 +1,24 @@
 # 海拉鲁幸存者
 
-[A Survivor to the Past](https://github.com/BigFatDeuce/A-Survivor-to-the-Past) 的非官方简体中文版本。基于 [上游 1.7.0「Deku Tree」](https://github.com/BigFatDeuce/A-Survivor-to-the-Past/tree/a5c3bc51436ed07fea2bcec546c7ca3942bbde89)。中文标题为本次汉化所拟。
+[A Survivor to the Past](https://github.com/BigFatDeuce/A-Survivor-to-the-Past) 的非官方简体中文版本。基于 [上游 1.7.1「Kodongo」](https://github.com/BigFatDeuce/A-Survivor-to-the-Past/tree/88af504de2beeefd69aed6a87c00a443e233a0ab)。中文标题为本次汉化所拟。
 
-## 下载简体中文版 1.7.0-zh.1
+## 下载简体中文版 1.7.1-zh.1
 
 | 平台 | 下载 | 运行方法 |
 | --- | --- | --- |
-| Windows x64 | [免安装 ZIP](https://github.com/callpiu/A-Survivor-to-the-Past-chs/releases/download/v1.7.0-zh.1/ASTP-1.7.0-zh.1-Windows-x64.zip) | 完整解压，运行 `海拉鲁幸存者.exe` |
-| Android 8.0 及以上 | [安装包 APK](https://github.com/callpiu/A-Survivor-to-the-Past-chs/releases/download/v1.7.0-zh.1/ASTP-1.7.0-zh.1-Android.apk) | 支持 ARM64 和 x86_64，直接安装 |
+| Windows x64 | [免安装 ZIP](https://github.com/callpiu/A-Survivor-to-the-Past-chs/releases/download/v1.7.1-zh.1/ASTP-1.7.1-zh.1-Windows-x64.zip) | 完整解压，运行 `海拉鲁幸存者.exe` |
+| Android 8.0 及以上 | [安装包 APK](https://github.com/callpiu/A-Survivor-to-the-Past-chs/releases/download/v1.7.1-zh.1/ASTP-1.7.1-zh.1-Android.apk) | 支持 ARM64 和 x86_64，直接安装 |
 
 安卓版使用独立包名 `com.asurvivortothepast.game.zh`，可与原版共存，使用单独的本地存档。两版默认简体中文。请从 [Releases](https://github.com/callpiu/A-Survivor-to-the-Past-chs/releases) 下载成品。GitHub 的 Code → Download ZIP 提供的是源码。
 
-升级前请备份存档。Windows 用户可在解压新版后，将旧目录中的 `profiles.ron`、`profile_*.ron` 和 `settings.ron` 复制过去。安卓版沿用原中文包签名，直接覆盖安装即可。
+升级前请备份存档。Windows 用户可在解压新版后，将旧目录中的 `profiles.ron`、`profile_*.ron`、`runs_*.json`、`replay_*.json` 和 `settings.ron` 复制过去。安卓版沿用原中文包签名，直接覆盖安装即可。
 
-## 1.7.0 更新
+## 1.7.1 更新
 
-- **大师试炼** 击败加农和古夫后解锁。带着同一套装备连续闯关，每关可由妖精复活两次。过关后回到德库树长老身边，融合武器或选择加成。
-- **德库树内部** 新关卡加入每日挑战，并设独立排行榜。合作模式开放全部关卡。
-- **中文联机功能** 支持手动输入房主地址，适用于普通局域网、UU 云联机和 Radmin VPN。同步每位玩家的武器解锁进度，修复部分融合操作导致的不同步。
+- **转生** 保留已解锁的武器、道具、融合和魔物图鉴，已转生的玩家也能恢复这些进度。转生后即可进入大师试炼。
+- **解锁与收集** 勇士可以掉落所有遗物（每日挑战除外）。新增《缩小帽》和大师试炼奖杯，结算画面会显示获得的奖杯及新解锁内容。
+- **画面与音乐** 新增 5 种滤镜，点唱机新增 9 首可选曲目。魔物图鉴加入德库树分页和出没地点提示。
+- **中文联机** 保留原版服务器、自定义服务器和局域网直连，支持手动输入 UU 云联机、Radmin VPN 地址。联机双方请使用相同版本。
 
 ## 联机设置
 
@@ -44,7 +45,7 @@
 
 服务器必须兼容[上游联机房间协议](worker/room.js)。填写服务根地址，例如 `wss://play.example.org` 或 `ws://192.168.1.23:8787`。只填域名时默认使用 WSS。不要在地址里填账号、密码、路径或查询参数。Windows 支持在地址输入框按 Ctrl+V 粘贴。
 
-客户端自动拼接 `/api/coop/new?v=1.7.0` 或 `/api/coop/房间码?v=1.7.0`。请使用信任的服务，公网建议使用 WSS。联机服务会接收昵称、角色和对局同步数据。游戏不会把云存档恢复码、排行榜凭据发给自定义房间服务器。
+客户端自动拼接 `/api/coop/new?v=1.7.1` 或 `/api/coop/房间码?v=1.7.1`。请使用信任的服务，公网建议使用 WSS。联机服务会接收昵称、角色和对局同步数据。游戏不会把云存档恢复码、排行榜凭据发给自定义房间服务器。
 
 ## 开始游戏
 
@@ -74,7 +75,7 @@
 
 ## 维护和构建
 
-联机设置文本在 `data/lang/zh.net.ron` 和 `data/lang/en.net.ron`。主表在 `data/lang/zh.ron`，点唱机曲名在 `data/lang/zh.tracks.ron`。主表保留英文原表的 2,644 个键，包括 331 个原本为空的说明。引擎会根据角色属性拼接介绍。标题和中文换行逻辑随 Rust 源码提供。中文位图通过 `zh.glyphs` 和 `zh.png` 在加载时填入图集的空闲区域，原始图集文件保持不变。
+联机设置文本在 `data/lang/zh.net.ron` 和 `data/lang/en.net.ron`。主表在 `data/lang/zh.ron`，54 首点唱机曲名在 `data/lang/zh.tracks.ron`。主表保留英文原表的 2,664 个键，包括 331 个原本为空的说明。引擎会根据角色属性拼接介绍。标题和中文换行逻辑随 Rust 源码提供。中文位图通过 `zh.glyphs` 和 `zh.png` 在加载时填入图集的空闲区域，原始图集文件保持不变。
 
 在已应用汉化源码的项目根目录，用支持该项目的稳定版 Rust 执行以下 PowerShell 命令。已经附带生成好的字形，正常构建无需 Python。
 

@@ -8,7 +8,7 @@ def read(lang):
     raw=(p/(lang+'.ron')).read_text(encoding='utf8')
     entries=re.findall(r'^\s*("[^"]+"): (".*"),\s*$',raw,re.M)
     d={json.loads(k):json.loads(v) for k,v in entries}
-    assert len(d)==len(entries)==2644
+    assert len(d)==len(entries)==2664
     return d
 en,zh=map(read,['en','zh'])
 assert list(en)==list(zh)
@@ -24,7 +24,7 @@ cm=TTFont(src).getBestCmap()
 def glyphs(strings):
     return ''.join(sorted({c for c in ''.join(strings) if ord(c)>=128 and c not in '▶'}))
 tracks=json.loads((p/'zh.tracks.ron').read_text(encoding='utf8'))
-assert len(tracks)==49
+assert len(tracks)==54
 network=json.loads((p/'zh.net.ron').read_text(encoding='utf8'))
 # Selector arrows are missing from the original menu font.
 main='<>'+glyphs([*network.values(), *zh.values(), *tracks.values(), '海拉鲁幸存者'])
